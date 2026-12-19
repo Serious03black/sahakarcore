@@ -1,0 +1,2029 @@
+// =====================================================================
+// SahakarCore - Patsanstha Management System
+// Prisma schema = single source of truth for the MySQL 8+ schema.
+// database/*.sql files are generated from this file (npm run db:sql)
+// plus the hand-written safeguard migration (CHECKs, triggers, views).
+//
+// Conventions
+//  * table and column names are snake_case and identical in SQL & Prisma
+//  * all money values: DECIMAL(18,2); rates: DECIMAL(7,4) (percent p.a.)
+//  * all timestamps are stored in UTC (DATETIME(3)); business dates are DATE
+//  * status values are stable language-neutral codes; UI translates them
+//  * JSON payloads are stored in TEXT columns (portable to MariaDB too)
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------------------
+
+enum UserType {
+  EMPLOYEE
+  CUSTOMER
+}
+
+enum UserStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  LOCKED
+  DISABLED
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  SUSPENDED
+  EXITED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum CustomerStatus {
+  REGISTERED
+  KYC_PENDING
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ProductCategory {
+  SAVINGS
+  RECURRING_DEPOSIT
+  FIXED_DEPOSIT
+  DAILY_DEPOSIT
+  CHIT_FUND
+  LOAN
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  MANAGER_PENDING
+  MANAGER_APPROVED
+  CEO_PENDING
+  CEO_APPROVED
+  REJECTED
+  RETURNED_FOR_CORRECTION
+  ACCOUNT_CREATED
+  CANCELLED
+}
+
+enum LoanApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_VERIFICATION
+  VERIFIED
+  CEO_PENDING
+  SANCTIONED
+  REJECTED
+  RETURNED_FOR_CORRECTION
+  DISBURSED
+  CANCELLED
+}
+
+enum AccountStatus {
+  PENDING_FUNDING
+  ACTIVE
+  DORMANT
+  FROZEN
+  MATURED
+  CLOSED
+}
+
+enum ApprovalRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+}
+
+enum ApprovalActionType {
+  SUBMIT
+  APPROVE
+  REJECT
+  RETURN
+  RESUBMIT
+  CANCEL
+}
+
+enum FulfilmentStatus {
+  NOT_REQUIRED
+  PENDING
+  DONE
+  FAILED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum BalanceSide {
+  DEBIT
+  CREDIT
+}
+
+enum TxnType {
+  CASH_DEPOSIT
+  CASH_WITHDRAWAL
+  ONLINE_DEPOSIT
+  ONLINE_WITHDRAWAL
+  TRANSFER
+  FD_FUNDING
+  FD_CLOSURE
+  RD_INSTALLMENT
+  RD_CLOSURE
+  DD_COLLECTION
+  DD_CLOSURE
+  CHIT_INSTALLMENT
+  CHIT_PRIZE_PAYOUT
+  LOAN_DISBURSEMENT
+  LOAN_REPAYMENT
+  LOAN_FORECLOSURE
+  INTEREST_CREDIT
+  CASH_DIFFERENCE
+  REVERSAL
+  REFERRAL_COMMISSION
+}
+
+enum TxnChannel {
+  CASH
+  ONLINE
+  TRANSFER
+  SYSTEM
+}
+
+enum TxnStatus {
+  PENDING_APPROVAL
+  APPROVED
+  POSTED
+  REJECTED
+  FAILED
+  REVERSED
+}
+
+enum HoldType {
+  HOLD
+  LIEN
+}
+
+enum HoldStatus {
+  ACTIVE
+  RELEASED
+}
+
+enum FyStatus {
+  OPEN
+  CLOSED
+}
+
+enum DayClosingStatus {
+  CLOSED
+  REOPENED
+}
+
+enum Compounding {
+  SIMPLE
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+}
+
+enum DepositStatus {
+  PENDING_FUNDING
+  ACTIVE
+  MATURED
+  CLOSED
+  PREMATURE_CLOSED
+  RENEWED
+}
+
+enum InstallmentStatus {
+  DUE
+  PARTIAL
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+enum CollectionStatus {
+  COLLECTED
+  REVERSED
+}
+
+enum ChitGroupStatus {
+  FORMING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ChitMemberStatus {
+  ACTIVE
+  PRIZED
+  DEFAULTED
+  WITHDRAWN
+}
+
+enum AuctionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum InterestMethod {
+  REDUCING_BALANCE
+  FLAT
+}
+
+enum LoanStatus {
+  ACTIVE
+  CLOSED
+  FORECLOSED
+  WRITTEN_OFF
+}
+
+enum PaymentDirection {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  EXPIRED
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PROCESSED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+  VERIFIED
+}
+
+enum CashDirection {
+  IN
+  OUT
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum ServiceRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REJECTED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  FOLLOW_UP
+  CONVERTED
+  LOST
+}
+
+// ---------------------------------------------------------------------
+// ORGANISATION
+// ---------------------------------------------------------------------
+
+model branches {
+  id             Int              @id @default(autoincrement())
+  code           String           @unique @db.VarChar(10)
+  name           String           @db.VarChar(120)
+  address        String?          @db.VarChar(255)
+  is_active      Boolean          @default(true)
+  created_at     DateTime         @default(now()) @db.DateTime(3)
+  employees      employees[]
+  customers      customers[]
+  accounts       accounts[]
+  cash_registers cash_registers[]
+}
+
+// ---------------------------------------------------------------------
+// AUTHENTICATION & RBAC
+// ---------------------------------------------------------------------
+
+model roles {
+  id               Int                @id @default(autoincrement())
+  code             String             @unique @db.VarChar(40)
+  name             String             @db.VarChar(80)
+  description      String?            @db.VarChar(255)
+  // Higher rank = more senior. Users may only manage users of strictly lower rank.
+  rank             Int                @default(0)
+  is_system        Boolean            @default(true)
+  created_at       DateTime           @default(now()) @db.DateTime(3)
+  role_permissions role_permissions[]
+  user_roles       user_roles[]
+}
+
+model permissions {
+  id                   Int                    @id @default(autoincrement())
+  code                 String                 @unique @db.VarChar(80)
+  module               String                 @db.VarChar(40)
+  description          String?                @db.VarChar(255)
+  role_permissions     role_permissions[]
+  employee_permissions employee_permissions[]
+}
+
+model role_permissions {
+  role_id       Int
+  permission_id Int
+  role          roles       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permission    permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@id([role_id, permission_id])
+  @@index([permission_id])
+}
+
+model users {
+  id                   Int        @id @default(autoincrement())
+  username             String     @unique @db.VarChar(60)
+  email                String?    @db.VarChar(160)
+  mobile               String?    @db.VarChar(15)
+  password_hash        String     @db.VarChar(255)
+  user_type            UserType
+  status               UserStatus @default(ACTIVE)
+  mfa_enabled          Boolean    @default(false)
+  mfa_secret_enc       String?    @db.VarChar(255)
+  failed_login_count   Int        @default(0)
+  locked_until         DateTime?  @db.DateTime(3)
+  must_change_password Boolean    @default(false)
+  password_changed_at  DateTime?  @db.DateTime(3)
+  last_login_at        DateTime?  @db.DateTime(3)
+  preferred_language   String     @default("en") @db.VarChar(5)
+  created_at           DateTime   @default(now()) @db.DateTime(3)
+  updated_at           DateTime   @updatedAt @db.DateTime(3)
+  deleted_at           DateTime?  @db.DateTime(3)
+
+  user_roles               user_roles[]               @relation("user_roles_user")
+  roles_assigned           user_roles[]               @relation("user_roles_assigned_by")
+  refresh_tokens           refresh_tokens[]
+  login_sessions           login_sessions[]
+  password_reset_tokens    password_reset_tokens[]
+  employee                 employees?                 @relation("employee_user")
+  customer                 customers?                 @relation("customer_user")
+  customers_created        customers[]                @relation("customer_created_by")
+  applications_created     account_applications[]     @relation("application_created_by")
+  loan_applications_made   loan_applications[]        @relation("loan_application_created_by")
+  approval_requests_made   approval_requests[]        @relation("approval_maker")
+  approval_actions         approval_actions[]
+  transactions_initiated   transactions[]             @relation("txn_initiated_by")
+  journal_entries_posted   journal_entries[]
+  cash_sessions            cash_sessions[]            @relation("cash_session_cashier")
+  notifications            notifications[]
+  notification_preferences notification_preferences[]
+  audit_logs               audit_logs[]
+  document_access_logs     document_access_logs[]
+  sales_figures_recorded   sales_performance[]        @relation("sales_performance_recorder")
+  sales_records_created    sales_customer_records[]   @relation("sales_record_creator")
+
+  @@index([mobile])
+  @@index([email])
+  @@index([user_type, status])
+}
+
+model user_roles {
+  user_id     Int
+  role_id     Int
+  assigned_by Int?
+  assigned_at DateTime @default(now()) @db.DateTime(3)
+  user        users    @relation("user_roles_user", fields: [user_id], references: [id], onDelete: Cascade)
+  role        roles    @relation(fields: [role_id], references: [id], onDelete: Restrict)
+  assigner    users?   @relation("user_roles_assigned_by", fields: [assigned_by], references: [id], onDelete: SetNull)
+
+  @@id([user_id, role_id])
+  @@index([role_id])
+  @@index([assigned_by])
+}
+
+model login_sessions {
+  id             Int              @id @default(autoincrement())
+  session_uuid   String           @unique @db.Char(36)
+  user_id        Int
+  audience       String           @db.VarChar(20)
+  ip_address     String?          @db.VarChar(45)
+  user_agent     String?          @db.VarChar(255)
+  mfa_verified   Boolean          @default(false)
+  created_at     DateTime         @default(now()) @db.DateTime(3)
+  last_seen_at   DateTime         @default(now()) @db.DateTime(3)
+  revoked_at     DateTime?        @db.DateTime(3)
+  revoke_reason  String?          @db.VarChar(100)
+  user           users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  refresh_tokens refresh_tokens[]
+
+  @@index([user_id, revoked_at])
+}
+
+model refresh_tokens {
+  id             Int             @id @default(autoincrement())
+  user_id        Int
+  session_id     Int
+  // SHA-256 of the opaque token; the raw token is never stored
+  token_hash     String          @unique @db.Char(64)
+  family_id      String          @db.Char(36)
+  expires_at     DateTime        @db.DateTime(3)
+  used_at        DateTime?       @db.DateTime(3)
+  revoked_at     DateTime?       @db.DateTime(3)
+  replaced_by_id Int?            @unique
+  created_at     DateTime        @default(now()) @db.DateTime(3)
+  user           users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  session        login_sessions  @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  replaced_by    refresh_tokens? @relation("token_rotation", fields: [replaced_by_id], references: [id], onDelete: SetNull)
+  replaces       refresh_tokens? @relation("token_rotation")
+
+  @@index([user_id])
+  @@index([session_id])
+  @@index([family_id])
+}
+
+model password_reset_tokens {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  // ACTIVATION (first login) or RESET
+  purpose    String    @db.VarChar(20)
+  token_hash String    @unique @db.Char(64)
+  expires_at DateTime  @db.DateTime(3)
+  used_at    DateTime? @db.DateTime(3)
+  attempts   Int       @default(0)
+  created_at DateTime  @default(now()) @db.DateTime(3)
+  user       users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, purpose])
+}
+
+// ---------------------------------------------------------------------
+// EMPLOYEES
+// ---------------------------------------------------------------------
+
+model employees {
+  id                     Int                          @id @default(autoincrement())
+  user_id                Int                          @unique
+  employee_code          String                       @unique @db.VarChar(20)
+  full_name              String                       @db.VarChar(120)
+  designation            String?                      @db.VarChar(80)
+  branch_id              Int
+  reports_to_id          Int?
+  status                 EmployeeStatus               @default(ACTIVE)
+  joined_on              DateTime?                    @db.Date
+  created_by             Int?
+  created_at             DateTime                     @default(now()) @db.DateTime(3)
+  updated_at             DateTime                     @updatedAt @db.DateTime(3)
+  deleted_at             DateTime?                    @db.DateTime(3)
+  user                   users                        @relation("employee_user", fields: [user_id], references: [id], onDelete: Restrict)
+  branch                 branches                     @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  reports_to             employees?                   @relation("employee_hierarchy", fields: [reports_to_id], references: [id], onDelete: SetNull)
+  reportees              employees[]                  @relation("employee_hierarchy")
+  profile                employee_profiles?
+  permission_overrides   employee_permissions[]
+  activity_logs          employee_activity_logs[]
+  dd_accounts            daily_deposit_accounts[]
+  collections            deposit_collection_entries[]
+  leads                  leads[]
+  sales_figures          sales_performance[]          @relation("sales_performance_employee")
+  sales_customer_records sales_customer_records[]     @relation("sales_record_owner")
+
+  @@index([branch_id])
+  @@index([reports_to_id])
+  @@index([status])
+}
+
+model employee_profiles {
+  id                Int       @id @default(autoincrement())
+  employee_id       Int       @unique
+  date_of_birth     DateTime? @db.Date
+  gender            Gender?
+  address           String?   @db.VarChar(255)
+  emergency_contact String?   @db.VarChar(60)
+  qualification     String?   @db.VarChar(120)
+  updated_at        DateTime  @updatedAt @db.DateTime(3)
+  employee          employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+}
+
+// Per-employee permission overrides on top of role permissions.
+model employee_permissions {
+  id            Int         @id @default(autoincrement())
+  employee_id   Int
+  permission_id Int
+  // GRANT or DENY (DENY wins)
+  effect        String      @db.VarChar(5)
+  granted_by    Int?
+  created_at    DateTime    @default(now()) @db.DateTime(3)
+  employee      employees   @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  permission    permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@unique([employee_id, permission_id])
+  @@index([permission_id])
+}
+
+model employee_activity_logs {
+  id          Int       @id @default(autoincrement())
+  employee_id Int
+  activity    String    @db.VarChar(80)
+  entity_type String?   @db.VarChar(40)
+  entity_id   String?   @db.VarChar(40)
+  details     String?   @db.VarChar(500)
+  ip_address  String?   @db.VarChar(45)
+  created_at  DateTime  @default(now()) @db.DateTime(3)
+  employee    employees @relation(fields: [employee_id], references: [id], onDelete: Restrict)
+
+  @@index([employee_id, created_at])
+  @@index([activity])
+}
+
+// ---------------------------------------------------------------------
+// CUSTOMERS & KYC
+// ---------------------------------------------------------------------
+
+model customers {
+  id                             Int                       @id @default(autoincrement())
+  customer_no                    String                    @unique @db.VarChar(20)
+  user_id                        Int?                      @unique
+  branch_id                      Int
+  full_name                      String                    @db.VarChar(120)
+  date_of_birth                  DateTime                  @db.Date
+  gender                         Gender
+  // Mobile is NOT unique: family members may share one number.
+  mobile                         String                    @db.VarChar(15)
+  email                          String?                   @db.VarChar(160)
+  occupation                     String?                   @db.VarChar(80)
+  annual_income                  Decimal?                  @db.Decimal(18, 2)
+  // Own code that this customer shares to refer others (generated on first use).
+  referral_code                  String?                   @unique @db.VarChar(12)
+  // Set once, by staff, from the referrer's code. Never exposed to this customer.
+  referred_by_customer_id        Int?
+  referred_at                    DateTime?                 @db.DateTime(3)
+  status                         CustomerStatus            @default(REGISTERED)
+  kyc_status                     KycStatus                 @default(PENDING)
+  created_by                     Int
+  created_at                     DateTime                  @default(now()) @db.DateTime(3)
+  updated_at                     DateTime                  @updatedAt @db.DateTime(3)
+  deleted_at                     DateTime?                 @db.DateTime(3)
+  user                           users?                    @relation("customer_user", fields: [user_id], references: [id], onDelete: SetNull)
+  branch                         branches                  @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  creator                        users                     @relation("customer_created_by", fields: [created_by], references: [id], onDelete: Restrict)
+  addresses                      customer_addresses[]
+  kyc_records                    customer_kyc[]
+  documents                      customer_documents[]
+  nominees                       nominees[]
+  family_members                 customer_family_members[] @relation("family_customer")
+  family_of                      customer_family_members[] @relation("family_related")
+  applications                   account_applications[]
+  accounts                       accounts[]
+  account_holdings               account_holders[]
+  loan_applications              loan_applications[]
+  guarantees                     loan_guarantors[]
+  chit_memberships               chit_members[]
+  payment_requests               payment_requests[]
+  service_requests               service_requests[]
+  converted_leads                leads[]
+  referred_by                    customers?                @relation("customer_referrals", fields: [referred_by_customer_id], references: [id], onDelete: Restrict)
+  referrals                      customers[]               @relation("customer_referrals")
+  referral_commissions_earned    referral_commissions[]    @relation("commission_referrer")
+  referral_commissions_generated referral_commissions[]    @relation("commission_referred")
+
+  @@index([mobile])
+  @@index([full_name])
+  @@index([branch_id])
+  @@index([status])
+  @@index([created_by])
+  @@index([referred_by_customer_id])
+}
+
+model customer_addresses {
+  id           Int       @id @default(autoincrement())
+  customer_id  Int
+  // PERMANENT | CURRENT | OFFICE
+  address_type String    @db.VarChar(12)
+  line1        String    @db.VarChar(160)
+  line2        String?   @db.VarChar(160)
+  city         String    @db.VarChar(80)
+  district     String?   @db.VarChar(80)
+  state        String    @db.VarChar(80)
+  pincode      String    @db.VarChar(10)
+  is_primary   Boolean   @default(false)
+  created_at   DateTime  @default(now()) @db.DateTime(3)
+  customer     customers @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+
+  @@index([customer_id])
+}
+
+model customer_kyc {
+  id              Int                  @id @default(autoincrement())
+  customer_id     Int
+  // AADHAAR | PAN | VOTER_ID | PASSPORT | DRIVING_LICENSE
+  id_type         String               @db.VarChar(20)
+  // AES-256-GCM encrypted identifier; only last4 is shown in the UI
+  id_number_enc   String               @db.VarChar(255)
+  id_number_last4 String               @db.VarChar(4)
+  // HMAC-SHA256(pepper, normalised id) for duplicate detection without decryption
+  id_number_hash  String               @db.Char(64)
+  status          KycStatus            @default(PENDING)
+  verified_by     Int?
+  verified_at     DateTime?            @db.DateTime(3)
+  remarks         String?              @db.VarChar(255)
+  created_at      DateTime             @default(now()) @db.DateTime(3)
+  customer        customers            @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  documents       customer_documents[]
+
+  @@unique([id_type, id_number_hash])
+  @@index([customer_id])
+}
+
+model customer_documents {
+  id            Int                    @id @default(autoincrement())
+  customer_id   Int
+  kyc_id        Int?
+  // PHOTO | SIGNATURE | ID_PROOF | ADDRESS_PROOF | INCOME_PROOF | OTHER
+  doc_type      String                 @db.VarChar(20)
+  original_name String                 @db.VarChar(200)
+  storage_key   String                 @unique @db.VarChar(120)
+  mime_type     String                 @db.VarChar(80)
+  size_bytes    Int
+  sha256        String                 @db.Char(64)
+  encryption_iv String                 @db.VarChar(32)
+  auth_tag      String                 @db.VarChar(32)
+  uploaded_by   Int
+  created_at    DateTime               @default(now()) @db.DateTime(3)
+  deleted_at    DateTime?              @db.DateTime(3)
+  customer      customers              @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  kyc           customer_kyc?          @relation(fields: [kyc_id], references: [id], onDelete: SetNull)
+  access_logs   document_access_logs[]
+
+  @@index([customer_id])
+  @@index([kyc_id])
+}
+
+model nominees {
+  id             Int                   @id @default(autoincrement())
+  customer_id    Int
+  account_id     Int?
+  application_id Int?
+  full_name      String                @db.VarChar(120)
+  relationship   String                @db.VarChar(40)
+  date_of_birth  DateTime?             @db.Date
+  share_percent  Decimal               @default(100) @db.Decimal(5, 2)
+  guardian_name  String?               @db.VarChar(120)
+  address        String?               @db.VarChar(255)
+  created_at     DateTime              @default(now()) @db.DateTime(3)
+  customer       customers             @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  account        accounts?             @relation(fields: [account_id], references: [id], onDelete: SetNull)
+  application    account_applications? @relation(fields: [application_id], references: [id], onDelete: SetNull)
+
+  @@index([customer_id])
+  @@index([account_id])
+  @@index([application_id])
+}
+
+model customer_family_members {
+  id                  Int       @id @default(autoincrement())
+  customer_id         Int
+  related_customer_id Int
+  relationship        String    @db.VarChar(40)
+  created_at          DateTime  @default(now()) @db.DateTime(3)
+  customer            customers @relation("family_customer", fields: [customer_id], references: [id], onDelete: Cascade)
+  related_customer    customers @relation("family_related", fields: [related_customer_id], references: [id], onDelete: Cascade)
+
+  @@unique([customer_id, related_customer_id])
+  @@index([related_customer_id])
+}
+
+// ---------------------------------------------------------------------
+// PRODUCTS, APPLICATIONS & ACCOUNTS
+// ---------------------------------------------------------------------
+
+model account_types {
+  id                    Int                    @id @default(autoincrement())
+  code                  String                 @unique @db.VarChar(20)
+  category              ProductCategory        @unique
+  name_en               String                 @db.VarChar(80)
+  name_mr               String                 @db.VarChar(80)
+  // two digit numeric product code embedded in account numbers
+  number_code           String                 @unique @db.Char(2)
+  // approval_workflows.code used when opening this product
+  opening_workflow_code String                 @db.VarChar(40)
+  // ledger_mappings.mapping_key of the control ledger for this product
+  control_mapping_key   String                 @db.VarChar(40)
+  allow_cash_deposit    Boolean                @default(false)
+  allow_cash_withdrawal Boolean                @default(false)
+  is_active             Boolean                @default(true)
+  created_at            DateTime               @default(now()) @db.DateTime(3)
+  applications          account_applications[]
+  accounts              accounts[]
+}
+
+model account_applications {
+  id                  Int                @id @default(autoincrement())
+  application_no      String             @unique @db.VarChar(24)
+  customer_id         Int
+  account_type_id     Int
+  // scheme row id in the product specific scheme table (fd_schemes, rd_schemes, ...)
+  scheme_id           Int?
+  // BRANCH | ONLINE
+  channel             String             @default("BRANCH") @db.VarChar(10)
+  requested_amount    Decimal?           @db.Decimal(18, 2)
+  tenure_months       Int?
+  // product-specific parameters as JSON text (compounding, payout account, agent ...)
+  product_params      String?            @db.Text
+  // CASH | SAVINGS_TRANSFER | NONE
+  funding_source      String             @default("NONE") @db.VarChar(20)
+  funding_account_id  Int?
+  status              ApplicationStatus  @default(DRAFT)
+  fulfilment_status   FulfilmentStatus   @default(NOT_REQUIRED)
+  fulfilment_error    String?            @db.VarChar(500)
+  approval_request_id Int?               @unique
+  account_id          Int?               @unique
+  rejection_reason    String?            @db.VarChar(500)
+  created_by          Int
+  submitted_at        DateTime?          @db.DateTime(3)
+  created_at          DateTime           @default(now()) @db.DateTime(3)
+  updated_at          DateTime           @updatedAt @db.DateTime(3)
+  customer            customers          @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  account_type        account_types      @relation(fields: [account_type_id], references: [id], onDelete: Restrict)
+  creator             users              @relation("application_created_by", fields: [created_by], references: [id], onDelete: Restrict)
+  approval_request    approval_requests? @relation(fields: [approval_request_id], references: [id], onDelete: SetNull)
+  account             accounts?          @relation("application_account", fields: [account_id], references: [id], onDelete: SetNull)
+  funding_account     accounts?          @relation("application_funding_account", fields: [funding_account_id], references: [id], onDelete: SetNull)
+  nominees            nominees[]
+
+  @@index([customer_id])
+  @@index([account_type_id])
+  @@index([status])
+  @@index([created_by])
+  @@index([funding_account_id])
+}
+
+// Status history for both account and loan applications.
+model application_status_history {
+  id               Int      @id @default(autoincrement())
+  // ACCOUNT | LOAN
+  application_type String   @db.VarChar(10)
+  application_id   Int
+  from_status      String?  @db.VarChar(30)
+  to_status        String   @db.VarChar(30)
+  changed_by       Int?
+  comments         String?  @db.VarChar(500)
+  created_at       DateTime @default(now()) @db.DateTime(3)
+
+  @@index([application_type, application_id])
+}
+
+model accounts {
+  id                   Int                      @id @default(autoincrement())
+  account_no           String                   @unique @db.VarChar(20)
+  account_type_id      Int
+  customer_id          Int
+  branch_id            Int
+  status               AccountStatus            @default(ACTIVE)
+  opened_on            DateTime                 @db.Date
+  closed_on            DateTime?                @db.Date
+  minimum_balance      Decimal                  @default(0) @db.Decimal(18, 2)
+  created_at           DateTime                 @default(now()) @db.DateTime(3)
+  updated_at           DateTime                 @updatedAt @db.DateTime(3)
+  account_type         account_types            @relation(fields: [account_type_id], references: [id], onDelete: Restrict)
+  customer             customers                @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  branch               branches                 @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  application          account_applications?    @relation("application_account")
+  funded_applications  account_applications[]   @relation("application_funding_account")
+  holders              account_holders[]
+  status_history       account_status_history[]
+  balance              account_balances?
+  holds                account_holds[]
+  nominees             nominees[]
+  transactions         transactions[]           @relation("txn_account")
+  counter_transactions transactions[]           @relation("txn_counter_account")
+  journal_lines        journal_lines[]
+  fd_account           fd_accounts?             @relation("fd_account")
+  fd_payouts           fd_accounts[]            @relation("fd_payout_account")
+  rd_account           rd_accounts?
+  dd_account           daily_deposit_accounts?
+  chit_member          chit_members?
+  loan                 loans?                   @relation("loan_account")
+  loan_disbursements   loans[]                  @relation("loan_disbursement_account")
+  payment_requests     payment_requests[]
+  referral_credits     referral_commissions[]
+
+  @@index([customer_id])
+  @@index([account_type_id, status])
+  @@index([branch_id])
+}
+
+model account_holders {
+  account_id  Int
+  customer_id Int
+  // PRIMARY | JOINT
+  holder_type String    @default("PRIMARY") @db.VarChar(10)
+  created_at  DateTime  @default(now()) @db.DateTime(3)
+  account     accounts  @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  customer    customers @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+
+  @@id([account_id, customer_id])
+  @@index([customer_id])
+}
+
+model account_status_history {
+  id          Int      @id @default(autoincrement())
+  account_id  Int
+  from_status String?  @db.VarChar(20)
+  to_status   String   @db.VarChar(20)
+  reason      String?  @db.VarChar(255)
+  changed_by  Int?
+  created_at  DateTime @default(now()) @db.DateTime(3)
+  account     accounts @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@index([account_id])
+}
+
+// Read projection maintained ONLY by the ledger engine, in the same DB
+// transaction as the journal posting. Never edited manually; verified
+// against journal_lines by the daily reconciliation.
+model account_balances {
+  account_id     Int      @id
+  // balance on the account's normal side (credit for deposits, debit for loans)
+  ledger_balance Decimal  @default(0) @db.Decimal(18, 2)
+  hold_amount    Decimal  @default(0) @db.Decimal(18, 2)
+  last_entry_id  Int?
+  version        Int      @default(0)
+  updated_at     DateTime @updatedAt @db.DateTime(3)
+  account        accounts @relation(fields: [account_id], references: [id], onDelete: Restrict)
+}
+
+model account_holds {
+  id          Int        @id @default(autoincrement())
+  account_id  Int
+  hold_type   HoldType
+  amount      Decimal    @db.Decimal(18, 2)
+  reason      String     @db.VarChar(255)
+  // e.g. PAYMENT_REQUEST:12, LOAN:4
+  reference   String?    @db.VarChar(40)
+  status      HoldStatus @default(ACTIVE)
+  created_by  Int?
+  created_at  DateTime   @default(now()) @db.DateTime(3)
+  released_by Int?
+  released_at DateTime?  @db.DateTime(3)
+  account     accounts   @relation(fields: [account_id], references: [id], onDelete: Restrict)
+
+  @@index([account_id, status])
+  @@index([reference])
+}
+
+// ---------------------------------------------------------------------
+// APPROVAL ENGINE
+// ---------------------------------------------------------------------
+
+model approval_workflows {
+  id          Int                 @id @default(autoincrement())
+  code        String              @db.VarChar(40)
+  version     Int                 @default(1)
+  name        String              @db.VarChar(120)
+  entity_type String              @db.VarChar(40)
+  // Workflow applies when amount is within [min_amount, max_amount] (nulls = open)
+  min_amount  Decimal?            @db.Decimal(18, 2)
+  max_amount  Decimal?            @db.Decimal(18, 2)
+  is_active   Boolean             @default(true)
+  created_at  DateTime            @default(now()) @db.DateTime(3)
+  steps       approval_steps[]
+  requests    approval_requests[]
+
+  @@unique([code, version])
+  @@index([entity_type, is_active])
+}
+
+model approval_steps {
+  id              Int                @id @default(autoincrement())
+  workflow_id     Int
+  step_order      Int
+  name            String             @db.VarChar(80)
+  // role that must act on this step
+  role_code       String             @db.VarChar(40)
+  // entity status while this step is pending / after it is approved
+  pending_status  String             @db.VarChar(30)
+  approved_status String             @db.VarChar(30)
+  sla_hours       Int?
+  workflow        approval_workflows @relation(fields: [workflow_id], references: [id], onDelete: Cascade)
+
+  @@unique([workflow_id, step_order])
+}
+
+model approval_requests {
+  id                  Int                   @id @default(autoincrement())
+  request_no          String                @unique @db.VarChar(24)
+  workflow_id         Int
+  entity_type         String                @db.VarChar(40)
+  entity_id           Int
+  summary             String                @db.VarChar(255)
+  amount              Decimal?              @db.Decimal(18, 2)
+  status              ApprovalRequestStatus @default(PENDING)
+  current_step_order  Int                   @default(1)
+  maker_user_id       Int
+  fulfilment_status   FulfilmentStatus      @default(PENDING)
+  fulfilment_error    String?               @db.VarChar(500)
+  created_at          DateTime              @default(now()) @db.DateTime(3)
+  updated_at          DateTime              @updatedAt @db.DateTime(3)
+  completed_at        DateTime?             @db.DateTime(3)
+  workflow            approval_workflows    @relation(fields: [workflow_id], references: [id], onDelete: Restrict)
+  maker               users                 @relation("approval_maker", fields: [maker_user_id], references: [id], onDelete: Restrict)
+  actions             approval_actions[]
+  account_application account_applications?
+  loan_application    loan_applications?
+
+  @@index([entity_type, entity_id])
+  @@index([status, current_step_order])
+  @@index([workflow_id])
+  @@index([maker_user_id])
+}
+
+// Immutable approval audit trail (UPDATE/DELETE blocked by triggers).
+model approval_actions {
+  id                  Int                @id @default(autoincrement())
+  approval_request_id Int
+  step_order          Int
+  action              ApprovalActionType
+  action_by           Int
+  role_code           String             @db.VarChar(40)
+  comments            String?            @db.VarChar(500)
+  previous_status     String             @db.VarChar(30)
+  new_status          String             @db.VarChar(30)
+  created_at          DateTime           @default(now()) @db.DateTime(3)
+  request             approval_requests  @relation(fields: [approval_request_id], references: [id], onDelete: Restrict)
+  actor               users              @relation(fields: [action_by], references: [id], onDelete: Restrict)
+
+  @@index([approval_request_id])
+  @@index([action_by])
+}
+
+// Policy-based limits: decide which transactions need approval.
+model transaction_limits {
+  id                     Int        @id @default(autoincrement())
+  txn_type               TxnType
+  channel                TxnChannel
+  // amount above which approval_workflow_code applies (null = never)
+  approval_threshold     Decimal?   @db.Decimal(18, 2)
+  // hard per-transaction maximum (null = unlimited)
+  max_per_txn            Decimal?   @db.Decimal(18, 2)
+  // per account per business day (null = unlimited)
+  daily_limit            Decimal?   @db.Decimal(18, 2)
+  approval_workflow_code String?    @db.VarChar(40)
+  is_active              Boolean    @default(true)
+  updated_at             DateTime   @updatedAt @db.DateTime(3)
+
+  @@unique([txn_type, channel])
+}
+
+// ---------------------------------------------------------------------
+// LEDGER / ACCOUNTING
+// ---------------------------------------------------------------------
+
+model ledger_accounts {
+  id             Int               @id @default(autoincrement())
+  code           String            @unique @db.VarChar(20)
+  name           String            @db.VarChar(120)
+  name_mr        String?           @db.VarChar(120)
+  account_type   LedgerAccountType
+  normal_balance BalanceSide
+  parent_id      Int?
+  is_postable    Boolean           @default(true)
+  is_active      Boolean           @default(true)
+  created_at     DateTime          @default(now()) @db.DateTime(3)
+  parent         ledger_accounts?  @relation("coa_tree", fields: [parent_id], references: [id], onDelete: Restrict)
+  children       ledger_accounts[] @relation("coa_tree")
+  journal_lines  journal_lines[]
+  mappings       ledger_mappings[]
+  cash_registers cash_registers[]
+
+  @@index([parent_id])
+  @@index([account_type])
+}
+
+// Configurable business-event -> GL account mapping (reviewed by an accountant).
+model ledger_mappings {
+  id                Int             @id @default(autoincrement())
+  mapping_key       String          @unique @db.VarChar(40)
+  ledger_account_id Int
+  description       String?         @db.VarChar(255)
+  updated_at        DateTime        @updatedAt @db.DateTime(3)
+  ledger_account    ledger_accounts @relation(fields: [ledger_account_id], references: [id], onDelete: Restrict)
+
+  @@index([ledger_account_id])
+}
+
+model financial_years {
+  id              Int               @id @default(autoincrement())
+  code            String            @unique @db.VarChar(12)
+  start_date      DateTime          @unique @db.Date
+  end_date        DateTime          @unique @db.Date
+  status          FyStatus          @default(OPEN)
+  closed_at       DateTime?         @db.DateTime(3)
+  journal_entries journal_entries[]
+}
+
+model transactions {
+  id                  Int                          @id @default(autoincrement())
+  txn_no              String                       @unique @db.VarChar(24)
+  // client-supplied key; a retried request returns the original transaction
+  idempotency_key     String                       @unique @db.VarChar(80)
+  request_hash        String                       @db.Char(64)
+  txn_type            TxnType
+  channel             TxnChannel
+  status              TxnStatus
+  amount              Decimal                      @db.Decimal(18, 2)
+  account_id          Int?
+  counter_account_id  Int?
+  narration           String?                      @db.VarChar(255)
+  business_date       DateTime                     @db.Date
+  initiated_by        Int
+  approved_by         Int?
+  approval_request_id Int?
+  posted_at           DateTime?                    @db.DateTime(3)
+  receipt_no          String?                      @unique @db.VarChar(24)
+  reversal_of_id      Int?                         @unique
+  cash_session_id     Int?
+  // free-form reference to the originating entity, e.g. RD_INSTALLMENT:5
+  reference           String?                      @db.VarChar(60)
+  failure_reason      String?                      @db.VarChar(255)
+  created_at          DateTime                     @default(now()) @db.DateTime(3)
+  updated_at          DateTime                     @updatedAt @db.DateTime(3)
+  account             accounts?                    @relation("txn_account", fields: [account_id], references: [id], onDelete: Restrict)
+  counter_account     accounts?                    @relation("txn_counter_account", fields: [counter_account_id], references: [id], onDelete: Restrict)
+  initiator           users                        @relation("txn_initiated_by", fields: [initiated_by], references: [id], onDelete: Restrict)
+  reversal_of         transactions?                @relation("txn_reversal", fields: [reversal_of_id], references: [id], onDelete: Restrict)
+  reversed_by         transactions?                @relation("txn_reversal")
+  cash_session        cash_sessions?               @relation(fields: [cash_session_id], references: [id], onDelete: Restrict)
+  journal_entry       journal_entries?
+  cash_movements      cash_movements[]
+  rd_installments     rd_installments[]
+  dd_collections      deposit_collection_entries[]
+  chit_installments   chit_installments[]
+  loan_repayments     loan_repayments[]
+  payment_requests    payment_requests[]
+  referral_commission referral_commissions?
+
+  @@index([account_id, business_date])
+  @@index([counter_account_id])
+  @@index([business_date, txn_type])
+  @@index([status])
+  @@index([initiated_by])
+  @@index([cash_session_id])
+  @@index([reference])
+}
+
+// Immutable once inserted (UPDATE/DELETE blocked by triggers).
+model journal_entries {
+  id                   Int              @id @default(autoincrement())
+  entry_no             String           @unique @db.VarChar(24)
+  transaction_id       Int              @unique
+  financial_year_id    Int
+  business_date        DateTime         @db.Date
+  narration            String           @db.VarChar(255)
+  total_debit          Decimal          @db.Decimal(18, 2)
+  total_credit         Decimal          @db.Decimal(18, 2)
+  reversal_of_entry_id Int?             @unique
+  posted_by            Int
+  posted_at            DateTime         @default(now()) @db.DateTime(3)
+  transaction          transactions     @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+  financial_year       financial_years  @relation(fields: [financial_year_id], references: [id], onDelete: Restrict)
+  poster               users            @relation(fields: [posted_by], references: [id], onDelete: Restrict)
+  reversal_of          journal_entries? @relation("je_reversal", fields: [reversal_of_entry_id], references: [id], onDelete: Restrict)
+  reversed_by          journal_entries? @relation("je_reversal")
+  lines                journal_lines[]
+
+  @@index([business_date])
+  @@index([financial_year_id])
+}
+
+// Immutable once inserted (UPDATE/DELETE blocked by triggers).
+model journal_lines {
+  id                Int             @id @default(autoincrement())
+  journal_entry_id  Int
+  line_no           Int
+  ledger_account_id Int
+  // customer sub-ledger account (null for pure GL lines)
+  account_id        Int?
+  debit             Decimal         @default(0) @db.Decimal(18, 2)
+  credit            Decimal         @default(0) @db.Decimal(18, 2)
+  narration         String?         @db.VarChar(255)
+  journal_entry     journal_entries @relation(fields: [journal_entry_id], references: [id], onDelete: Restrict)
+  ledger_account    ledger_accounts @relation(fields: [ledger_account_id], references: [id], onDelete: Restrict)
+  account           accounts?       @relation(fields: [account_id], references: [id], onDelete: Restrict)
+
+  @@unique([journal_entry_id, line_no])
+  @@index([ledger_account_id])
+  @@index([account_id])
+}
+
+model day_closings {
+  id            Int              @id @default(autoincrement())
+  business_date DateTime         @unique @db.Date
+  status        DayClosingStatus @default(CLOSED)
+  total_debit   Decimal          @db.Decimal(18, 2)
+  total_credit  Decimal          @db.Decimal(18, 2)
+  txn_count     Int
+  cash_expected Decimal          @db.Decimal(18, 2)
+  cash_actual   Decimal          @db.Decimal(18, 2)
+  remarks       String?          @db.VarChar(255)
+  closed_by     Int
+  closed_at     DateTime         @default(now()) @db.DateTime(3)
+  reopened_by   Int?
+  reopened_at   DateTime?        @db.DateTime(3)
+}
+
+model reconciliation_runs {
+  id             Int      @id @default(autoincrement())
+  // LEDGER_BALANCE | PROJECTION | CASH | PAYMENTS
+  run_type       String   @db.VarChar(20)
+  business_date  DateTime @db.Date
+  status         String   @db.VarChar(12)
+  checked_count  Int      @default(0)
+  mismatch_count Int      @default(0)
+  details        String?  @db.Text
+  run_by         Int?
+  created_at     DateTime @default(now()) @db.DateTime(3)
+
+  @@index([business_date, run_type])
+}
+
+// Gap-free, row-locked counters for account / transaction / receipt numbers.
+model number_sequences {
+  name       String   @id @db.VarChar(40)
+  next_value Int      @default(1)
+  updated_at DateTime @updatedAt @db.DateTime(3)
+}
+
+// ---------------------------------------------------------------------
+// FIXED DEPOSITS
+// ---------------------------------------------------------------------
+
+model fd_schemes {
+  id                     Int           @id @default(autoincrement())
+  code                   String        @db.VarChar(20)
+  version                Int           @default(1)
+  name_en                String        @db.VarChar(120)
+  name_mr                String        @db.VarChar(120)
+  min_amount             Decimal       @db.Decimal(18, 2)
+  max_amount             Decimal?      @db.Decimal(18, 2)
+  min_tenure_months      Int
+  max_tenure_months      Int
+  interest_rate          Decimal       @db.Decimal(7, 4)
+  senior_citizen_bonus   Decimal       @default(0) @db.Decimal(7, 4)
+  compounding            Compounding   @default(QUARTERLY)
+  premature_penalty_rate Decimal       @default(1) @db.Decimal(7, 4)
+  min_lock_in_months     Int           @default(0)
+  effective_from         DateTime      @db.Date
+  effective_to           DateTime?     @db.Date
+  is_active              Boolean       @default(true)
+  created_at             DateTime      @default(now()) @db.DateTime(3)
+  fd_accounts            fd_accounts[]
+
+  @@unique([code, version])
+}
+
+model fd_accounts {
+  id                Int           @id @default(autoincrement())
+  account_id        Int           @unique
+  scheme_id         Int
+  principal         Decimal       @db.Decimal(18, 2)
+  interest_rate     Decimal       @db.Decimal(7, 4)
+  compounding       Compounding
+  start_date        DateTime?     @db.Date
+  tenure_months     Int
+  maturity_date     DateTime?     @db.Date
+  maturity_amount   Decimal?      @db.Decimal(18, 2)
+  payout_account_id Int?
+  auto_renew        Boolean       @default(false)
+  status            DepositStatus @default(PENDING_FUNDING)
+  closed_on         DateTime?     @db.Date
+  interest_paid     Decimal?      @db.Decimal(18, 2)
+  closure_amount    Decimal?      @db.Decimal(18, 2)
+  renewed_from_id   Int?          @unique
+  account           accounts      @relation("fd_account", fields: [account_id], references: [id], onDelete: Restrict)
+  scheme            fd_schemes    @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  payout_account    accounts?     @relation("fd_payout_account", fields: [payout_account_id], references: [id], onDelete: Restrict)
+  renewed_from      fd_accounts?  @relation("fd_renewal", fields: [renewed_from_id], references: [id], onDelete: Restrict)
+  renewed_to        fd_accounts?  @relation("fd_renewal")
+
+  @@index([scheme_id])
+  @@index([status, maturity_date])
+  @@index([payout_account_id])
+}
+
+// ---------------------------------------------------------------------
+// RECURRING DEPOSITS
+// ---------------------------------------------------------------------
+
+model rd_schemes {
+  id                      Int           @id @default(autoincrement())
+  code                    String        @db.VarChar(20)
+  version                 Int           @default(1)
+  name_en                 String        @db.VarChar(120)
+  name_mr                 String        @db.VarChar(120)
+  min_installment         Decimal       @db.Decimal(18, 2)
+  installment_multiple    Decimal       @default(1) @db.Decimal(18, 2)
+  min_tenure_months       Int
+  max_tenure_months       Int
+  interest_rate           Decimal       @db.Decimal(7, 4)
+  compounding             Compounding   @default(QUARTERLY)
+  // penalty charged per 100 rupees of installment per month of delay
+  penalty_per_hundred     Decimal       @default(1.5) @db.Decimal(7, 2)
+  grace_days              Int           @default(5)
+  max_missed_installments Int           @default(6)
+  premature_penalty_rate  Decimal       @default(1) @db.Decimal(7, 4)
+  effective_from          DateTime      @db.Date
+  effective_to            DateTime?     @db.Date
+  is_active               Boolean       @default(true)
+  created_at              DateTime      @default(now()) @db.DateTime(3)
+  rd_accounts             rd_accounts[]
+
+  @@unique([code, version])
+}
+
+model rd_accounts {
+  id                 Int               @id @default(autoincrement())
+  account_id         Int               @unique
+  scheme_id          Int
+  installment_amount Decimal           @db.Decimal(18, 2)
+  interest_rate      Decimal           @db.Decimal(7, 4)
+  compounding        Compounding
+  tenure_months      Int
+  start_date         DateTime          @db.Date
+  maturity_date      DateTime          @db.Date
+  expected_maturity  Decimal           @db.Decimal(18, 2)
+  status             DepositStatus     @default(ACTIVE)
+  closed_on          DateTime?         @db.Date
+  interest_paid      Decimal?          @db.Decimal(18, 2)
+  closure_amount     Decimal?          @db.Decimal(18, 2)
+  account            accounts          @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  scheme             rd_schemes        @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  installments       rd_installments[]
+
+  @@index([scheme_id])
+  @@index([status, maturity_date])
+}
+
+model rd_installments {
+  id             Int               @id @default(autoincrement())
+  rd_account_id  Int
+  installment_no Int
+  due_date       DateTime          @db.Date
+  amount         Decimal           @db.Decimal(18, 2)
+  paid_amount    Decimal           @default(0) @db.Decimal(18, 2)
+  penalty_amount Decimal           @default(0) @db.Decimal(18, 2)
+  paid_on        DateTime?         @db.Date
+  status         InstallmentStatus @default(DUE)
+  transaction_id Int?
+  rd_account     rd_accounts       @relation(fields: [rd_account_id], references: [id], onDelete: Restrict)
+  transaction    transactions?     @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@unique([rd_account_id, installment_no])
+  @@index([due_date, status])
+  @@index([transaction_id])
+}
+
+// ---------------------------------------------------------------------
+// DAILY DEPOSITS (Pigmy)
+// ---------------------------------------------------------------------
+
+model daily_deposit_schemes {
+  id                     Int                      @id @default(autoincrement())
+  code                   String                   @db.VarChar(20)
+  version                Int                      @default(1)
+  name_en                String                   @db.VarChar(120)
+  name_mr                String                   @db.VarChar(120)
+  min_daily_amount       Decimal                  @db.Decimal(18, 2)
+  tenure_months          Int
+  interest_rate          Decimal                  @db.Decimal(7, 4)
+  agent_commission_rate  Decimal                  @default(0) @db.Decimal(7, 4)
+  premature_penalty_rate Decimal                  @default(1) @db.Decimal(7, 4)
+  min_lock_in_months     Int                      @default(3)
+  effective_from         DateTime                 @db.Date
+  effective_to           DateTime?                @db.Date
+  is_active              Boolean                  @default(true)
+  created_at             DateTime                 @default(now()) @db.DateTime(3)
+  accounts               daily_deposit_accounts[]
+
+  @@unique([code, version])
+}
+
+model daily_deposit_accounts {
+  id                Int                          @id @default(autoincrement())
+  account_id        Int                          @unique
+  scheme_id         Int
+  daily_amount      Decimal                      @db.Decimal(18, 2)
+  interest_rate     Decimal                      @db.Decimal(7, 4)
+  agent_employee_id Int?
+  // DAILY | WORKING_DAYS (Mon-Sat)
+  collection_days   String                       @default("WORKING_DAYS") @db.VarChar(15)
+  start_date        DateTime                     @db.Date
+  maturity_date     DateTime                     @db.Date
+  status            DepositStatus                @default(ACTIVE)
+  closed_on         DateTime?                    @db.Date
+  interest_paid     Decimal?                     @db.Decimal(18, 2)
+  closure_amount    Decimal?                     @db.Decimal(18, 2)
+  account           accounts                     @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  scheme            daily_deposit_schemes        @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  agent             employees?                   @relation(fields: [agent_employee_id], references: [id], onDelete: SetNull)
+  collections       deposit_collection_entries[]
+
+  @@index([scheme_id])
+  @@index([agent_employee_id])
+  @@index([status, maturity_date])
+}
+
+model deposit_collection_entries {
+  id                Int                    @id @default(autoincrement())
+  dd_account_id     Int
+  collection_date   DateTime               @db.Date
+  amount            Decimal                @db.Decimal(18, 2)
+  agent_employee_id Int?
+  transaction_id    Int                    @unique
+  status            CollectionStatus       @default(COLLECTED)
+  created_at        DateTime               @default(now()) @db.DateTime(3)
+  dd_account        daily_deposit_accounts @relation(fields: [dd_account_id], references: [id], onDelete: Restrict)
+  agent             employees?             @relation(fields: [agent_employee_id], references: [id], onDelete: SetNull)
+  transaction       transactions           @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@index([dd_account_id, collection_date])
+  @@index([agent_employee_id, collection_date])
+}
+
+// ---------------------------------------------------------------------
+// CHIT FUND
+// ---------------------------------------------------------------------
+
+model chit_schemes {
+  id                       Int           @id @default(autoincrement())
+  code                     String        @db.VarChar(20)
+  version                  Int           @default(1)
+  name_en                  String        @db.VarChar(120)
+  name_mr                  String        @db.VarChar(120)
+  chit_value               Decimal       @db.Decimal(18, 2)
+  member_count             Int
+  duration_months          Int
+  installment_amount       Decimal       @db.Decimal(18, 2)
+  foreman_commission_rate  Decimal       @db.Decimal(7, 4)
+  max_discount_rate        Decimal       @db.Decimal(7, 4)
+  late_fee_per_installment Decimal       @default(0) @db.Decimal(18, 2)
+  is_active                Boolean       @default(true)
+  created_at               DateTime      @default(now()) @db.DateTime(3)
+  groups                   chit_groups[]
+
+  @@unique([code, version])
+}
+
+model chit_groups {
+  id          Int             @id @default(autoincrement())
+  group_code  String          @unique @db.VarChar(20)
+  scheme_id   Int
+  start_date  DateTime        @db.Date
+  // day of month on which auctions / installments fall due
+  auction_day Int             @default(10)
+  status      ChitGroupStatus @default(FORMING)
+  created_at  DateTime        @default(now()) @db.DateTime(3)
+  scheme      chit_schemes    @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  members     chit_members[]
+  auctions    chit_auctions[]
+
+  @@index([scheme_id])
+}
+
+model chit_members {
+  id           Int                 @id @default(autoincrement())
+  group_id     Int
+  ticket_no    Int
+  customer_id  Int
+  account_id   Int                 @unique
+  status       ChitMemberStatus    @default(ACTIVE)
+  prized_month Int?
+  joined_on    DateTime            @db.Date
+  group        chit_groups         @relation(fields: [group_id], references: [id], onDelete: Restrict)
+  customer     customers           @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  account      accounts            @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  installments chit_installments[]
+  bids         chit_bids[]
+  auctions_won chit_auctions[]
+
+  @@unique([group_id, ticket_no])
+  @@index([customer_id])
+}
+
+model chit_installments {
+  id              Int               @id @default(autoincrement())
+  member_id       Int
+  month_no        Int
+  due_date        DateTime          @db.Date
+  gross_amount    Decimal           @db.Decimal(18, 2)
+  dividend_amount Decimal           @default(0) @db.Decimal(18, 2)
+  net_amount      Decimal           @db.Decimal(18, 2)
+  paid_amount     Decimal           @default(0) @db.Decimal(18, 2)
+  late_fee        Decimal           @default(0) @db.Decimal(18, 2)
+  paid_on         DateTime?         @db.Date
+  status          InstallmentStatus @default(DUE)
+  transaction_id  Int?
+  member          chit_members      @relation(fields: [member_id], references: [id], onDelete: Restrict)
+  transaction     transactions?     @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@unique([member_id, month_no])
+  @@index([due_date, status])
+  @@index([transaction_id])
+}
+
+model chit_auctions {
+  id                    Int           @id @default(autoincrement())
+  group_id              Int
+  month_no              Int
+  auction_date          DateTime      @db.Date
+  status                AuctionStatus @default(SCHEDULED)
+  winning_member_id     Int?
+  winning_discount      Decimal?      @db.Decimal(18, 2)
+  foreman_commission    Decimal?      @db.Decimal(18, 2)
+  dividend_total        Decimal?      @db.Decimal(18, 2)
+  dividend_per_member   Decimal?      @db.Decimal(18, 2)
+  prize_amount          Decimal?      @db.Decimal(18, 2)
+  payout_transaction_id Int?          @unique
+  conducted_by          Int?
+  created_at            DateTime      @default(now()) @db.DateTime(3)
+  group                 chit_groups   @relation(fields: [group_id], references: [id], onDelete: Restrict)
+  winner                chit_members? @relation(fields: [winning_member_id], references: [id], onDelete: Restrict)
+  bids                  chit_bids[]
+
+  @@unique([group_id, month_no])
+  @@index([winning_member_id])
+}
+
+model chit_bids {
+  id              Int           @id @default(autoincrement())
+  auction_id      Int
+  member_id       Int
+  discount_amount Decimal       @db.Decimal(18, 2)
+  recorded_by     Int?
+  created_at      DateTime      @default(now()) @db.DateTime(3)
+  auction         chit_auctions @relation(fields: [auction_id], references: [id], onDelete: Restrict)
+  member          chit_members  @relation(fields: [member_id], references: [id], onDelete: Restrict)
+
+  @@index([auction_id])
+  @@index([member_id])
+}
+
+// ---------------------------------------------------------------------
+// LOANS
+// ---------------------------------------------------------------------
+
+model loan_schemes {
+  id                      Int                 @id @default(autoincrement())
+  code                    String              @db.VarChar(20)
+  version                 Int                 @default(1)
+  name_en                 String              @db.VarChar(120)
+  name_mr                 String              @db.VarChar(120)
+  // PERSONAL | GOLD | VEHICLE | HOUSING | BUSINESS | DEPOSIT_SECURED
+  loan_type               String              @db.VarChar(20)
+  interest_rate           Decimal             @db.Decimal(7, 4)
+  interest_method         InterestMethod      @default(REDUCING_BALANCE)
+  min_amount              Decimal             @db.Decimal(18, 2)
+  max_amount              Decimal             @db.Decimal(18, 2)
+  min_tenure_months       Int
+  max_tenure_months       Int
+  processing_fee_rate     Decimal             @default(0) @db.Decimal(7, 4)
+  // additional annual rate on overdue installment amounts
+  penal_rate              Decimal             @default(2) @db.Decimal(7, 4)
+  foreclosure_charge_rate Decimal             @default(0) @db.Decimal(7, 4)
+  guarantors_required     Int                 @default(0)
+  effective_from          DateTime            @db.Date
+  effective_to            DateTime?           @db.Date
+  is_active               Boolean             @default(true)
+  created_at              DateTime            @default(now()) @db.DateTime(3)
+  applications            loan_applications[]
+  loans                   loans[]
+
+  @@unique([code, version])
+}
+
+model loan_applications {
+  id                      Int                   @id @default(autoincrement())
+  application_no          String                @unique @db.VarChar(24)
+  customer_id             Int
+  scheme_id               Int
+  channel                 String                @default("BRANCH") @db.VarChar(10)
+  amount_requested        Decimal               @db.Decimal(18, 2)
+  tenure_months           Int
+  purpose                 String                @db.VarChar(255)
+  monthly_income          Decimal?              @db.Decimal(18, 2)
+  disbursement_account_id Int?
+  status                  LoanApplicationStatus @default(DRAFT)
+  verification_notes      String?               @db.VarChar(1000)
+  sanctioned_amount       Decimal?              @db.Decimal(18, 2)
+  sanctioned_rate         Decimal?              @db.Decimal(7, 4)
+  sanctioned_tenure       Int?
+  approval_request_id     Int?                  @unique
+  rejection_reason        String?               @db.VarChar(500)
+  created_by              Int
+  submitted_at            DateTime?             @db.DateTime(3)
+  created_at              DateTime              @default(now()) @db.DateTime(3)
+  updated_at              DateTime              @updatedAt @db.DateTime(3)
+  customer                customers             @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  scheme                  loan_schemes          @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  creator                 users                 @relation("loan_application_created_by", fields: [created_by], references: [id], onDelete: Restrict)
+  approval_request        approval_requests?    @relation(fields: [approval_request_id], references: [id], onDelete: SetNull)
+  guarantors              loan_guarantors[]
+  loan                    loans?
+
+  @@index([customer_id])
+  @@index([scheme_id])
+  @@index([status])
+  @@index([created_by])
+}
+
+model loan_guarantors {
+  id                  Int               @id @default(autoincrement())
+  loan_application_id Int
+  customer_id         Int?
+  full_name           String            @db.VarChar(120)
+  mobile              String            @db.VarChar(15)
+  relationship        String?           @db.VarChar(40)
+  address             String?           @db.VarChar(255)
+  monthly_income      Decimal?          @db.Decimal(18, 2)
+  // PENDING | VERIFIED | REJECTED
+  status              String            @default("PENDING") @db.VarChar(10)
+  created_at          DateTime          @default(now()) @db.DateTime(3)
+  application         loan_applications @relation(fields: [loan_application_id], references: [id], onDelete: Cascade)
+  customer            customers?        @relation(fields: [customer_id], references: [id], onDelete: SetNull)
+
+  @@index([loan_application_id])
+  @@index([customer_id])
+}
+
+model loans {
+  id                      Int                        @id @default(autoincrement())
+  account_id              Int                        @unique
+  application_id          Int                        @unique
+  scheme_id               Int
+  principal               Decimal                    @db.Decimal(18, 2)
+  interest_rate           Decimal                    @db.Decimal(7, 4)
+  interest_method         InterestMethod
+  tenure_months           Int
+  emi_amount              Decimal                    @db.Decimal(18, 2)
+  processing_fee          Decimal                    @default(0) @db.Decimal(18, 2)
+  disbursed_on            DateTime                   @db.Date
+  first_emi_date          DateTime                   @db.Date
+  disbursement_account_id Int?
+  status                  LoanStatus                 @default(ACTIVE)
+  closed_on               DateTime?                  @db.Date
+  account                 accounts                   @relation("loan_account", fields: [account_id], references: [id], onDelete: Restrict)
+  application             loan_applications          @relation(fields: [application_id], references: [id], onDelete: Restrict)
+  scheme                  loan_schemes               @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  disbursement_account    accounts?                  @relation("loan_disbursement_account", fields: [disbursement_account_id], references: [id], onDelete: Restrict)
+  schedule                loan_repayment_schedules[]
+  repayments              loan_repayments[]
+
+  @@index([scheme_id])
+  @@index([status])
+  @@index([disbursement_account_id])
+}
+
+model loan_repayment_schedules {
+  id                  Int               @id @default(autoincrement())
+  loan_id             Int
+  installment_no      Int
+  due_date            DateTime          @db.Date
+  opening_principal   Decimal           @db.Decimal(18, 2)
+  emi_amount          Decimal           @db.Decimal(18, 2)
+  principal_component Decimal           @db.Decimal(18, 2)
+  interest_component  Decimal           @db.Decimal(18, 2)
+  closing_principal   Decimal           @db.Decimal(18, 2)
+  paid_principal      Decimal           @default(0) @db.Decimal(18, 2)
+  paid_interest       Decimal           @default(0) @db.Decimal(18, 2)
+  paid_penalty        Decimal           @default(0) @db.Decimal(18, 2)
+  status              InstallmentStatus @default(DUE)
+  paid_on             DateTime?         @db.Date
+  loan                loans             @relation(fields: [loan_id], references: [id], onDelete: Restrict)
+
+  @@unique([loan_id, installment_no])
+  @@index([due_date, status])
+}
+
+model loan_repayments {
+  id                  Int          @id @default(autoincrement())
+  loan_id             Int
+  transaction_id      Int          @unique
+  paid_on             DateTime     @db.Date
+  amount              Decimal      @db.Decimal(18, 2)
+  principal_component Decimal      @db.Decimal(18, 2)
+  interest_component  Decimal      @db.Decimal(18, 2)
+  penalty_component   Decimal      @db.Decimal(18, 2)
+  charges_component   Decimal      @default(0) @db.Decimal(18, 2)
+  created_at          DateTime     @default(now()) @db.DateTime(3)
+  loan                loans        @relation(fields: [loan_id], references: [id], onDelete: Restrict)
+  transaction         transactions @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@index([loan_id, paid_on])
+}
+
+// ---------------------------------------------------------------------
+// PAYMENTS & CASH
+// ---------------------------------------------------------------------
+
+model payment_requests {
+  id                  Int                            @id @default(autoincrement())
+  request_no          String                         @unique @db.VarChar(24)
+  customer_id         Int
+  account_id          Int
+  direction           PaymentDirection
+  amount              Decimal                        @db.Decimal(18, 2)
+  status              PaymentStatus                  @default(INITIATED)
+  provider            String                         @db.VarChar(20)
+  provider_order_id   String?                        @unique @db.VarChar(80)
+  idempotency_key     String                         @unique @db.VarChar(80)
+  // withdrawals: masked beneficiary bank details
+  beneficiary_name    String?                        @db.VarChar(120)
+  beneficiary_account String?                        @db.VarChar(40)
+  beneficiary_ifsc    String?                        @db.VarChar(11)
+  payout_reference    String?                        @db.VarChar(80)
+  transaction_id      Int?
+  approval_request_id Int?
+  failure_reason      String?                        @db.VarChar(255)
+  expires_at          DateTime?                      @db.DateTime(3)
+  created_at          DateTime                       @default(now()) @db.DateTime(3)
+  updated_at          DateTime                       @updatedAt @db.DateTime(3)
+  customer            customers                      @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+  account             accounts                       @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  transaction         transactions?                  @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+  gateway_events      payment_gateway_transactions[]
+  refunds             payment_refunds[]
+
+  @@index([customer_id, created_at])
+  @@index([account_id])
+  @@index([status])
+  @@index([transaction_id])
+}
+
+model payment_gateway_transactions {
+  id                 Int               @id @default(autoincrement())
+  payment_request_id Int?
+  provider           String            @db.VarChar(20)
+  provider_event_id  String            @db.VarChar(80)
+  provider_txn_id    String?           @db.VarChar(80)
+  event_type         String            @db.VarChar(40)
+  status             String            @db.VarChar(20)
+  amount             Decimal?          @db.Decimal(18, 2)
+  signature_verified Boolean
+  // sanitised payload (no card / bank secrets)
+  payload            String?           @db.Text
+  processed          Boolean           @default(false)
+  received_at        DateTime          @default(now()) @db.DateTime(3)
+  payment_request    payment_requests? @relation(fields: [payment_request_id], references: [id], onDelete: Restrict)
+
+  @@unique([provider, provider_event_id])
+  @@index([payment_request_id])
+}
+
+model payment_refunds {
+  id                 Int              @id @default(autoincrement())
+  payment_request_id Int
+  amount             Decimal          @db.Decimal(18, 2)
+  // PENDING | SUCCESS | FAILED
+  status             String           @db.VarChar(10)
+  provider_refund_id String?          @db.VarChar(80)
+  reason             String?          @db.VarChar(255)
+  created_by         Int?
+  created_at         DateTime         @default(now()) @db.DateTime(3)
+  payment_request    payment_requests @relation(fields: [payment_request_id], references: [id], onDelete: Restrict)
+
+  @@index([payment_request_id])
+}
+
+model cash_registers {
+  id                Int             @id @default(autoincrement())
+  code              String          @unique @db.VarChar(20)
+  name              String          @db.VarChar(80)
+  branch_id         Int
+  ledger_account_id Int
+  is_active         Boolean         @default(true)
+  created_at        DateTime        @default(now()) @db.DateTime(3)
+  branch            branches        @relation(fields: [branch_id], references: [id], onDelete: Restrict)
+  ledger_account    ledger_accounts @relation(fields: [ledger_account_id], references: [id], onDelete: Restrict)
+  sessions          cash_sessions[]
+
+  @@index([branch_id])
+  @@index([ledger_account_id])
+}
+
+model cash_sessions {
+  id               Int               @id @default(autoincrement())
+  cash_register_id Int
+  cashier_user_id  Int
+  business_date    DateTime          @db.Date
+  opening_balance  Decimal           @db.Decimal(18, 2)
+  expected_closing Decimal?          @db.Decimal(18, 2)
+  actual_closing   Decimal?          @db.Decimal(18, 2)
+  difference       Decimal?          @db.Decimal(18, 2)
+  // JSON text: { "500": 10, "100": 3, ... }
+  denominations    String?           @db.Text
+  status           CashSessionStatus @default(OPEN)
+  opened_at        DateTime          @default(now()) @db.DateTime(3)
+  closed_at        DateTime?         @db.DateTime(3)
+  verified_by      Int?
+  verified_at      DateTime?         @db.DateTime(3)
+  remarks          String?           @db.VarChar(255)
+  cash_register    cash_registers    @relation(fields: [cash_register_id], references: [id], onDelete: Restrict)
+  cashier          users             @relation("cash_session_cashier", fields: [cashier_user_id], references: [id], onDelete: Restrict)
+  movements        cash_movements[]
+  transactions     transactions[]
+
+  @@unique([cash_register_id, business_date])
+  @@index([cashier_user_id, business_date])
+}
+
+model cash_movements {
+  id              Int           @id @default(autoincrement())
+  cash_session_id Int
+  transaction_id  Int
+  direction       CashDirection
+  amount          Decimal       @db.Decimal(18, 2)
+  created_at      DateTime      @default(now()) @db.DateTime(3)
+  cash_session    cash_sessions @relation(fields: [cash_session_id], references: [id], onDelete: Restrict)
+  transaction     transactions  @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@index([cash_session_id])
+  @@index([transaction_id])
+}
+
+// ---------------------------------------------------------------------
+// CRM: LEADS & SERVICE REQUESTS
+// ---------------------------------------------------------------------
+
+model leads {
+  id                    Int              @id @default(autoincrement())
+  lead_no               String           @unique @db.VarChar(20)
+  full_name             String           @db.VarChar(120)
+  mobile                String           @db.VarChar(15)
+  email                 String?          @db.VarChar(160)
+  source                String?          @db.VarChar(40)
+  product_interest      String?          @db.VarChar(40)
+  status                LeadStatus       @default(NEW)
+  assigned_to           Int?
+  converted_customer_id Int?
+  notes                 String?          @db.VarChar(1000)
+  created_by            Int
+  created_at            DateTime         @default(now()) @db.DateTime(3)
+  updated_at            DateTime         @updatedAt @db.DateTime(3)
+  assignee              employees?       @relation(fields: [assigned_to], references: [id], onDelete: SetNull)
+  converted_customer    customers?       @relation(fields: [converted_customer_id], references: [id], onDelete: SetNull)
+  followups             lead_followups[]
+
+  @@index([assigned_to, status])
+  @@index([mobile])
+  @@index([converted_customer_id])
+}
+
+model lead_followups {
+  id           Int       @id @default(autoincrement())
+  lead_id      Int
+  scheduled_at DateTime  @db.DateTime(3)
+  completed_at DateTime? @db.DateTime(3)
+  outcome      String?   @db.VarChar(255)
+  notes        String?   @db.VarChar(500)
+  created_by   Int
+  created_at   DateTime  @default(now()) @db.DateTime(3)
+  lead         leads     @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+
+  @@index([lead_id])
+  @@index([scheduled_at])
+}
+
+model service_requests {
+  id          Int                  @id @default(autoincrement())
+  request_no  String               @unique @db.VarChar(20)
+  customer_id Int
+  // ADDRESS_CHANGE | CHEQUE_BOOK | STATEMENT | NOMINEE_UPDATE | MOBILE_UPDATE | COMPLAINT | OTHER
+  category    String               @db.VarChar(30)
+  subject     String               @db.VarChar(160)
+  description String               @db.VarChar(2000)
+  status      ServiceRequestStatus @default(OPEN)
+  assigned_to Int?
+  resolution  String?              @db.VarChar(1000)
+  created_at  DateTime             @default(now()) @db.DateTime(3)
+  updated_at  DateTime             @updatedAt @db.DateTime(3)
+  resolved_at DateTime?            @db.DateTime(3)
+  customer    customers            @relation(fields: [customer_id], references: [id], onDelete: Restrict)
+
+  @@index([customer_id])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------
+// NOTIFICATIONS, AUDIT, SETTINGS
+// ---------------------------------------------------------------------
+
+model notifications {
+  id            Int                          @id @default(autoincrement())
+  user_id       Int
+  // stable event code, e.g. ACCOUNT_ACTIVATED; UI translates it
+  event_code    String                       @db.VarChar(40)
+  // JSON text with interpolation parameters
+  params        String?                      @db.Text
+  read_at       DateTime?                    @db.DateTime(3)
+  created_at    DateTime                     @default(now()) @db.DateTime(3)
+  user          users                        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  delivery_logs notification_delivery_logs[]
+
+  @@index([user_id, read_at])
+}
+
+model notification_preferences {
+  id         Int                 @id @default(autoincrement())
+  user_id    Int
+  channel    NotificationChannel
+  event_code String              @db.VarChar(40)
+  enabled    Boolean             @default(true)
+  user       users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, channel, event_code])
+}
+
+model notification_delivery_logs {
+  id              Int                 @id @default(autoincrement())
+  notification_id Int
+  channel         NotificationChannel
+  recipient_mask  String?             @db.VarChar(80)
+  provider        String              @db.VarChar(20)
+  status          DeliveryStatus
+  error           String?             @db.VarChar(255)
+  created_at      DateTime            @default(now()) @db.DateTime(3)
+  notification    notifications       @relation(fields: [notification_id], references: [id], onDelete: Cascade)
+
+  @@index([notification_id])
+  @@index([status])
+}
+
+// Append-only, hash-chained audit trail (UPDATE/DELETE blocked by triggers).
+model audit_logs {
+  id            Int      @id @default(autoincrement())
+  actor_user_id Int?
+  actor_role    String?  @db.VarChar(40)
+  action        String   @db.VarChar(60)
+  entity_type   String?  @db.VarChar(40)
+  entity_id     String?  @db.VarChar(40)
+  // JSON text, sensitive fields masked before storage
+  details       String?  @db.Text
+  ip_address    String?  @db.VarChar(45)
+  user_agent    String?  @db.VarChar(255)
+  request_id    String?  @db.VarChar(40)
+  prev_hash     String?  @db.Char(64)
+  hash          String   @db.Char(64)
+  created_at    DateTime @default(now()) @db.DateTime(3)
+  actor         users?   @relation(fields: [actor_user_id], references: [id], onDelete: Restrict)
+
+  @@index([actor_user_id, created_at])
+  @@index([entity_type, entity_id])
+  @@index([action])
+  @@index([created_at])
+}
+
+model document_access_logs {
+  id          Int                @id @default(autoincrement())
+  document_id Int
+  user_id     Int
+  action      String             @db.VarChar(12)
+  ip_address  String?            @db.VarChar(45)
+  created_at  DateTime           @default(now()) @db.DateTime(3)
+  document    customer_documents @relation(fields: [document_id], references: [id], onDelete: Restrict)
+  user        users              @relation(fields: [user_id], references: [id], onDelete: Restrict)
+
+  @@index([document_id])
+  @@index([user_id])
+}
+
+model system_settings {
+  setting_key String   @id @db.VarChar(80)
+  value       String   @db.VarChar(1000)
+  // STRING | NUMBER | BOOLEAN | JSON
+  value_type  String   @default("STRING") @db.VarChar(10)
+  description String?  @db.VarChar(255)
+  is_public   Boolean  @default(false)
+  updated_by  Int?
+  updated_at  DateTime @updatedAt @db.DateTime(3)
+}
+
+// ------------------------------------------------------------------ referrals & sales team
+
+enum ReferralCommissionStatus {
+  // Calculated, waiting for the referrer to have an active savings account to credit.
+  PENDING_ACCOUNT
+  CREDITED
+}
+
+/// One row per referred customer per month: a fixed percentage of the chit installments
+/// that customer actually paid in that month, credited to the referrer through the ledger.
+model referral_commissions {
+  id                   Int                      @id @default(autoincrement())
+  referrer_customer_id Int
+  referred_customer_id Int
+  // Calendar month the base payments were made in, YYYY-MM.
+  period               String                   @db.Char(7)
+  base_amount          Decimal                  @db.Decimal(18, 2)
+  rate_percent         Decimal                  @db.Decimal(7, 4)
+  amount               Decimal                  @db.Decimal(18, 2)
+  status               ReferralCommissionStatus @default(PENDING_ACCOUNT)
+  credited_account_id  Int?
+  transaction_id       Int?                     @unique
+  credited_at          DateTime?                @db.DateTime(3)
+  created_at           DateTime                 @default(now()) @db.DateTime(3)
+  referrer             customers                @relation("commission_referrer", fields: [referrer_customer_id], references: [id], onDelete: Restrict)
+  referred             customers                @relation("commission_referred", fields: [referred_customer_id], references: [id], onDelete: Restrict)
+  credited_account     accounts?                @relation(fields: [credited_account_id], references: [id], onDelete: Restrict)
+  transaction          transactions?            @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
+
+  @@unique([referred_customer_id, period])
+  @@index([referrer_customer_id, period])
+  @@index([status])
+  @@index([credited_account_id])
+}
+
+/// Monthly figures for a sales employee, entered by their Sales Team Leader.
+model sales_performance {
+  id                 Int       @id @default(autoincrement())
+  employee_id        Int
+  // YYYY-MM
+  period             String    @db.Char(7)
+  customers_acquired Int       @default(0)
+  sales_amount       Decimal   @default(0) @db.Decimal(18, 2)
+  notes              String?   @db.VarChar(255)
+  recorded_by        Int
+  created_at         DateTime  @default(now()) @db.DateTime(3)
+  updated_at         DateTime  @updatedAt @db.DateTime(3)
+  employee           employees @relation("sales_performance_employee", fields: [employee_id], references: [id], onDelete: Restrict)
+  recorder           users     @relation("sales_performance_recorder", fields: [recorded_by], references: [id], onDelete: Restrict)
+
+  @@unique([employee_id, period])
+  @@index([period])
+  @@index([recorded_by])
+}
+
+/// Reference notes a sales employee keeps about customers they acquired. Not the KYC customer
+/// master: editing or deleting these never touches accounts or the ledger. Deletes are soft.
+model sales_customer_records {
+  id                Int       @id @default(autoincrement())
+  owner_employee_id Int
+  full_name         String    @db.VarChar(120)
+  mobile            String    @db.VarChar(15)
+  email             String?   @db.VarChar(160)
+  address           String?   @db.VarChar(255)
+  city              String?   @db.VarChar(80)
+  product_interest  String?   @db.VarChar(40)
+  investment_amount Decimal?  @db.Decimal(18, 2)
+  acquired_on       DateTime? @db.Date
+  // Optional reference to the customer number in the customer master.
+  customer_ref      String?   @db.VarChar(20)
+  notes             String?   @db.VarChar(1000)
+  created_by        Int
+  updated_by        Int?
+  created_at        DateTime  @default(now()) @db.DateTime(3)
+  updated_at        DateTime  @updatedAt @db.DateTime(3)
+  deleted_at        DateTime? @db.DateTime(3)
+  deleted_by        Int?
+  owner             employees @relation("sales_record_owner", fields: [owner_employee_id], references: [id], onDelete: Restrict)
+  creator           users     @relation("sales_record_creator", fields: [created_by], references: [id], onDelete: Restrict)
+
+  @@index([owner_employee_id, deleted_at])
+  @@index([mobile])
+  @@index([created_by])
+}

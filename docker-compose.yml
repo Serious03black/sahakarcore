@@ -1,0 +1,47 @@
+# Local development stack. MySQL 8 is the reference database.
+#   docker compose up -d mysql            -> database only
+#   docker compose --profile full up -d   -> database + backend API
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: sahakarcore-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_change_me}
+      MYSQL_DATABASE: sahakarcore_db
+      MYSQL_USER: sahakar
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_change_me}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: mysql://sahakar:${MYSQL_PASSWORD:-change_me}@mysql:3306/sahakarcore_db
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/app/backend/uploads
+
+volumes:
+  mysql_data:
+  uploads:

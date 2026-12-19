@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { font-feature-settings: 'tnum' 1; }
+  table { border-collapse: collapse; }
+}
+
+@media print {
+  body { background: white !important; }
+  .no-print, aside, header.app-header { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; }
+  .print-area { box-shadow: none !important; border: none !important; }
+  @page { margin: 12mm; }
+}
