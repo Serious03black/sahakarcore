@@ -249,13 +249,16 @@ export const SYSTEM_SETTINGS: Array<{ setting_key: string; value: string; value_
   { setting_key: 'deposits.senior_citizen_age', value: '60', value_type: 'NUMBER', description: 'Age at which the FD senior citizen bonus applies' },
   { setting_key: 'cash.max_difference_without_verification', value: '0.00', value_type: 'NUMBER', description: 'Cash differences above this need manager verification' },
   { setting_key: 'payments.request_expiry_minutes', value: '30', value_type: 'NUMBER', description: 'Online deposit request expiry' },
-  { setting_key: 'referral.enabled', value: 'true', value_type: 'BOOLEAN', description: 'Pay monthly referral commission on referred customers\' chit installments' },
+  { setting_key: 'referral.enabled', value: 'true', value_type: 'BOOLEAN', description: 'Pay referral commission on referred customers\' chit installments and FDs' },
   { setting_key: 'referral.chit_commission_percent', value: '1.00', value_type: 'NUMBER', description: 'Fixed % of a referred customer\'s chit installments paid in a month, credited to the referrer' },
+  { setting_key: 'referral.fd_existing_percent', value: '0.50', value_type: 'NUMBER', description: 'Annual % of a referred customer\'s active FD principal when the referrer also holds an active FD' },
+  { setting_key: 'referral.fd_only_percent', value: '0.30', value_type: 'NUMBER', description: 'Annual % of a referred customer\'s active FD principal when the referrer holds no active FD' },
 ];
 
 const FROM = '2026-04-01';
 export const FD_SCHEMES = [
   { code: 'FD-STD', version: 1, name_en: 'Standard Fixed Deposit', name_mr: 'सामान्य मुदत ठेव', min_amount: '1000.00', max_amount: '10000000.00', min_tenure_months: 12, max_tenure_months: 60, interest_rate: '7.5000', senior_citizen_bonus: '0.5000', compounding: 'QUARTERLY', premature_penalty_rate: '1.0000', min_lock_in_months: 3, effective_from: FROM },
+  { code: 'FD-REGULAR', version: 1, name_en: 'Regular Fixed Deposit (6.5%)', name_mr: 'नियमित मुदत ठेव (६.५%)', min_amount: '1000.00', max_amount: '10000000.00', min_tenure_months: 12, max_tenure_months: 60, interest_rate: '6.5000', senior_citizen_bonus: '0.5000', compounding: 'QUARTERLY', premature_penalty_rate: '1.0000', min_lock_in_months: 3, effective_from: FROM },
   { code: 'FD-SHORT', version: 1, name_en: 'Short Term Fixed Deposit', name_mr: 'अल्प मुदत ठेव', min_amount: '1000.00', max_amount: '5000000.00', min_tenure_months: 3, max_tenure_months: 11, interest_rate: '6.2500', senior_citizen_bonus: '0.2500', compounding: 'SIMPLE', premature_penalty_rate: '1.0000', min_lock_in_months: 1, effective_from: FROM },
 ];
 export const RD_SCHEMES = [

@@ -19,8 +19,8 @@ export function ReferralCommissionsPage() {
   const { t } = useI18n();
   const { can } = useAuth();
   const [params] = useSearchParams();
-  const { f, set, effective } = useFilters({ search: '', period: '', status: '', referrerId: params.get('referrerId') ?? '' });
-  const list = useList<any>('/referrals/commissions', { ...effective, period: effective.period || undefined });
+  const { f, set, effective } = useFilters({ search: '', period: '', sourceType: '', status: '', referrerId: params.get('referrerId') ?? '' });
+  const list = useList<any>('/referrals/commissions', { ...effective, period: effective.period || undefined, sourceType: effective.sourceType || undefined });
   const [run, setRun] = useState(false);
   const [period, setPeriod] = useState(lastMonth());
   const m = useAction(() => api.post('/referrals/run', { period }), {
@@ -40,6 +40,11 @@ export function ReferralCommissionsPage() {
         <FilterBar>
           <SearchBox value={f.search} onChange={(v) => set('search', v)} />
           <Input type="month" className="w-40" value={f.period} max={lastMonth()} onChange={(e) => set('period', e.target.value)} aria-label={t('sales.month')} />
+          <Select className="w-36" value={f.sourceType} onChange={(e) => set('sourceType', e.target.value)}>
+            <option value="">{t('c.type')}: {t('c.all')}</option>
+            <option value="FD">{t('p.FD')}</option>
+            <option value="CHIT">{t('p.CHIT_FUND')}</option>
+          </Select>
           <Select className="w-44" value={f.status} onChange={(e) => set('status', e.target.value)}>
             <option value="">{t('c.status')}: {t('c.all')}</option>
             {['CREDITED', 'PENDING_ACCOUNT'].map((s) => <option key={s} value={s}>{t(`s.${s}`)}</option>)}
@@ -49,6 +54,7 @@ export function ReferralCommissionsPage() {
         </FilterBar>
         <DataTable rows={list.rows} meta={list.meta} error={list.error} loading={list.isFetching} onPage={list.setPage} empty={t('ref.none')} cols={[
           { key: 'p', header: t('sales.month'), render: (r) => <span className="font-mono text-xs">{r.period}</span> },
+          { key: 'src', header: t('c.type'), render: (r) => r.source_type === 'FD' ? <span>{t('p.FD')} <span className="text-xs text-slate-500">Y{r.fd_year}</span></span> : t('p.CHIT_FUND') },
           { key: 'r', header: t('ref.referrer'), render: (r) => <Link className="text-brand-700 hover:underline" to={`/customers/${r.referrer.id}`}>{r.referrer.full_name} <span className="text-xs text-slate-500">{r.referrer.customer_no}</span></Link> },
           { key: 'd', header: t('ref.referredCustomer'), render: (r) => <Link className="text-brand-700 hover:underline" to={`/customers/${r.referred.id}`}>{r.referred.full_name} <span className="text-xs text-slate-500">{r.referred.customer_no}</span></Link> },
           { key: 'b', header: t('ref.base'), align: 'right', render: (r) => inr(r.base_amount) },

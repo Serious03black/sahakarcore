@@ -37,12 +37,12 @@ export const enSales: Dict = {
 
   'ref.title': 'Referral', 'ref.code': 'Referral code', 'ref.referredBy': 'Referred by', 'ref.referredAt': 'Linked on', 'ref.referredCount': 'Customers referred',
   'ref.commissionEarned': 'Commission earned', 'ref.viewCommissions': 'View commissions', 'ref.linkReferrer': 'Link referrer', 'ref.linked': 'Referrer linked',
-  'ref.linkHelp': 'Enter the referral code of the existing customer who referred this customer. This can only be done once, before the first chit installment is paid.',
+  'ref.linkHelp': 'Enter the referral code of the customer who referred this customer. This can only be done once, before the first chit installment or FD.',
   'ref.referredByCode': 'Referred by (referral code)', 'ref.referredByHint': 'Optional · the referring customer\'s code',
-  'ref.commissions': 'Referral commissions', 'ref.commissionsHelp': 'Monthly commission credited to referring customers on chit installments paid by the customers they referred',
-  'ref.run': 'Calculate month', 'ref.runHelp': 'Calculates commissions for a completed month and credits them to savings accounts. Safe to repeat: each customer and month is paid only once. The scheduler runs this every night for last month.',
+  'ref.commissions': 'Referral commissions', 'ref.commissionsHelp': 'Chit (monthly) and FD (yearly) commissions credited to referring customers',
+  'ref.run': 'Calculate commissions', 'ref.runHelp': 'Calculates monthly chit commissions (for a completed month) and due yearly FD commissions, and credits savings accounts. Safe to repeat: each period/FD year is paid once.',
   'ref.runDone': '{created} commission(s) calculated, {credited} credited', 'ref.clearReferrer': 'All referrers', 'ref.none': 'No referral commissions',
-  'ref.referrer': 'Referrer', 'ref.referredCustomer': 'Referred customer', 'ref.base': 'Chit paid', 'ref.commission': 'Commission', 'ref.creditedAt': 'Credited on',
+  'ref.referrer': 'Referrer', 'ref.referredCustomer': 'Referred customer', 'ref.base': 'Base amount', 'ref.commission': 'Commission', 'ref.creditedAt': 'Credited on',
 
   'e.REFERRAL_CODE_INVALID': 'No active customer has this referral code.', 'e.REFERRAL_SELF': 'A customer cannot refer themselves.',
   'e.REFERRER_NOT_ACTIVE': 'The referring customer is not active.', 'e.REFERRAL_CIRCULAR': 'This would create a circular referral.',
@@ -88,12 +88,12 @@ export const mrSales: Dict = {
 
   'ref.title': 'संदर्भ', 'ref.code': 'संदर्भ कोड', 'ref.referredBy': 'संदर्भ देणारे', 'ref.referredAt': 'जोडल्याची तारीख', 'ref.referredCount': 'संदर्भित ग्राहक',
   'ref.commissionEarned': 'मिळालेले कमिशन', 'ref.viewCommissions': 'कमिशन पहा', 'ref.linkReferrer': 'संदर्भदाता जोडा', 'ref.linked': 'संदर्भदाता जोडला',
-  'ref.linkHelp': 'या ग्राहकाला संदर्भ देणाऱ्या विद्यमान ग्राहकाचा संदर्भ कोड भरा. हे फक्त एकदाच, पहिला भिशी हप्ता भरण्यापूर्वी करता येते.',
+  'ref.linkHelp': 'या ग्राहकाला संदर्भ देणाऱ्या ग्राहकाचा संदर्भ कोड भरा. हे फक्त एकदाच, पहिला भिशी हप्ता किंवा मुदत ठेव सुरू करण्यापूर्वी करता येते.',
   'ref.referredByCode': 'संदर्भ देणारे (संदर्भ कोड)', 'ref.referredByHint': 'ऐच्छिक · संदर्भ देणाऱ्या ग्राहकाचा कोड',
-  'ref.commissions': 'संदर्भ कमिशन', 'ref.commissionsHelp': 'संदर्भित ग्राहकांनी भरलेल्या भिशी हप्त्यांवर संदर्भ देणाऱ्या ग्राहकांना जमा होणारे मासिक कमिशन',
-  'ref.run': 'महिन्याची गणना', 'ref.runHelp': 'पूर्ण झालेल्या महिन्याचे कमिशन मोजून बचत खात्यात जमा करते. पुन्हा चालवणे सुरक्षित: प्रत्येक ग्राहक व महिन्यासाठी एकदाच जमा होते. शेड्युलर दररोज रात्री मागील महिन्यासाठी हे चालवतो.',
+  'ref.commissions': 'संदर्भ कमिशन', 'ref.commissionsHelp': 'संदर्भित ग्राहकांच्या भिशी हप्त्यांवर (मासिक) आणि मुदत ठेवींवर (वार्षिक) जमा होणारे कमिशन',
+  'ref.run': 'कमिशन गणना करा', 'ref.runHelp': 'पूर्ण झालेल्या महिन्याचे भिशी कमिशन व देय वार्षिक FD कमिशन मोजून बचत खात्यात जमा करते. पुन्हा चालवणे सुरक्षित: प्रत्येक महिना/FD वर्ष एकदाच जमा होते.',
   'ref.runDone': '{created} कमिशन मोजले, {credited} जमा केले', 'ref.clearReferrer': 'सर्व संदर्भदाते', 'ref.none': 'संदर्भ कमिशन नाही',
-  'ref.referrer': 'संदर्भदाता', 'ref.referredCustomer': 'संदर्भित ग्राहक', 'ref.base': 'भरलेली भिशी', 'ref.commission': 'कमिशन', 'ref.creditedAt': 'जमा दिनांक',
+  'ref.referrer': 'संदर्भदाता', 'ref.referredCustomer': 'संदर्भित ग्राहक', 'ref.base': 'मूळ रक्कम', 'ref.commission': 'कमिशन', 'ref.creditedAt': 'जमा दिनांक',
 
   'e.REFERRAL_CODE_INVALID': 'या संदर्भ कोडचा कोणताही सक्रिय ग्राहक नाही.', 'e.REFERRAL_SELF': 'ग्राहक स्वतःलाच संदर्भ देऊ शकत नाही.',
   'e.REFERRER_NOT_ACTIVE': 'संदर्भ देणारा ग्राहक सक्रिय नाही.', 'e.REFERRAL_CIRCULAR': 'यामुळे वर्तुळाकार संदर्भ तयार होईल.',
