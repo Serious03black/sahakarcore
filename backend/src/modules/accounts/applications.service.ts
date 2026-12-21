@@ -7,11 +7,12 @@ import { dateOnly } from '../../shared/dates';
 import { yearlyNumber } from '../../shared/sequences';
 import { getSetting } from '../../shared/settings';
 import { moneyString } from '../../shared/http';
-import { startApproval, timelineFor } from '../approvals/approval.engine';
+import { startApproval, cancelApproval, timelineFor } from '../approvals/approval.engine';
 import { notifyUser } from '../notifications/notification.service';
 import { recordAppStatus } from './application.status';
 import { validateProduct } from './opening.service';
 import { nomineeSchema } from '../customers/customers.routes';
+import { resolveStaffFdRole } from '../referrals/referrals.service';
 
 export const applicationBody = z.object({
   customerId: z.coerce.number().int().positive(),
@@ -21,6 +22,7 @@ export const applicationBody = z.object({
   tenureMonths: z.coerce.number().int().min(1).max(240).optional(),
   fundingSource: z.enum(['NONE', 'CASH', 'SAVINGS_TRANSFER']).default('NONE'),
   fundingAccountId: z.coerce.number().int().positive().optional(),
+  sourcedByEmployeeId: z.coerce.number().int().positive().nullable().optional(),
   params: z
     .object({
       payoutAccountId: z.coerce.number().int().positive().optional(),
@@ -53,11 +55,36 @@ async function validateInput(input: ApplicationInput) {
     amount = g.scheme.installment_amount;
   }
   await validateProduct(prisma, type.category, { schemeId: input.schemeId, amount, tenureMonths: input.tenureMonths, params: input.params, customerId: customer.id });
+  if (input.sourcedByEmployeeId != null) {
+    if (type.category !== 'FIXED_DEPOSIT') throw unprocessable('SOURCING_ONLY_FOR_FD', 'Staff attribution applies only to Fixed Deposits');
+    const staff = await prisma.employees.findFirst({
+      where: { id: input.sourcedByEmployeeId, deleted_at: null, status: 'ACTIVE' },
+      include: { user: { select: { user_roles: { select: { role: { select: { code: true } } } } } } },
+    });
+    if (!staff) throw notFound('SOURCING_STAFF_NOT_FOUND');
+    if (!resolveStaffFdRole(staff.user.user_roles.map((r) => r.role.code))) {
+      throw unprocessable('SOURCING_STAFF_NOT_ELIGIBLE', 'Selected employee role does not earn FD commission');
+    }
+  }
   return { customer, type, amount };
 }
 
 export async function createApplication(input: ApplicationInput, makerUserId: number, channel: 'BRANCH' | 'ONLINE') {
   const { type, amount } = await validateInput(input);
+  let sourcedByEmployeeId: number | null = null;
+  if (type.category === 'FIXED_DEPOSIT') {
+    if (input.sourcedByEmployeeId !== undefined) {
+      sourcedByEmployeeId = input.sourcedByEmployeeId;
+    } else if (channel === 'BRANCH') {
+      const maker = await prisma.employees.findFirst({
+        where: { user_id: makerUserId, deleted_at: null, status: 'ACTIVE' },
+        include: { user: { select: { user_roles: { select: { role: { select: { code: true } } } } } } },
+      });
+      if (maker && resolveStaffFdRole(maker.user.user_roles.map((r) => r.role.code))) {
+        sourcedByEmployeeId = maker.id;
+      }
+    }
+  }
   const app = await withTransaction(async (tx) => {
     const a = await tx.account_applications.create({
       data: {
@@ -71,6 +98,7 @@ export async function createApplication(input: ApplicationInput, makerUserId: nu
         product_params: JSON.stringify(input.params ?? {}),
         funding_source: input.fundingSource,
         funding_account_id: input.fundingAccountId ?? null,
+        sourced_by_employee_id: sourcedByEmployeeId,
         created_by: makerUserId,
       },
     });
@@ -86,7 +114,7 @@ export async function createApplication(input: ApplicationInput, makerUserId: nu
   return app;
 }
 
-export async function updateApplication(id: number, input: Partial<ApplicationInput>, actorUserId: number) {
+export async function updateApplication(id: number, input: Partial<ApplicationInput>, _actorUserId: number) {
   const app = await prisma.account_applications.findUnique({ where: { id }, include: { account_type: true } });
   if (!app) throw notFound('APPLICATION_NOT_FOUND');
   if (!['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(app.status)) throw conflict('APPLICATION_NOT_EDITABLE');
@@ -98,6 +126,7 @@ export async function updateApplication(id: number, input: Partial<ApplicationIn
     tenureMonths: input.tenureMonths ?? app.tenure_months ?? undefined,
     fundingSource: input.fundingSource ?? (app.funding_source as ApplicationInput['fundingSource']),
     fundingAccountId: input.fundingAccountId ?? app.funding_account_id ?? undefined,
+    sourcedByEmployeeId: input.sourcedByEmployeeId !== undefined ? input.sourcedByEmployeeId : app.sourced_by_employee_id,
     params: { ...(app.product_params ? JSON.parse(app.product_params) : {}), ...(input.params ?? {}) },
   };
   const { amount } = await validateInput(merged);
@@ -109,6 +138,9 @@ export async function updateApplication(id: number, input: Partial<ApplicationIn
       tenure_months: merged.tenureMonths,
       funding_source: merged.fundingSource,
       funding_account_id: merged.fundingAccountId,
+      ...(input.sourcedByEmployeeId !== undefined && app.account_type.category === 'FIXED_DEPOSIT'
+        ? { sourced_by_employee_id: input.sourcedByEmployeeId }
+        : {}),
       product_params: JSON.stringify(merged.params),
       updated_at: new Date(),
     },
@@ -151,8 +183,11 @@ export async function submitApplication(id: number, makerUserId: number) {
 export async function cancelApplication(id: number, actorUserId: number) {
   const app = await prisma.account_applications.findUnique({ where: { id } });
   if (!app) throw notFound('APPLICATION_NOT_FOUND');
-  if (!['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(app.status)) throw conflict('APPLICATION_NOT_CANCELLABLE');
+  const draftLike = ['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(app.status);
+  const pendingMakerCancel = ['MANAGER_PENDING', 'MANAGER_APPROVED', 'CEO_PENDING'].includes(app.status) && app.created_by === actorUserId;
+  if (!draftLike && !pendingMakerCancel) throw conflict('APPLICATION_NOT_CANCELLABLE');
   return withTransaction(async (tx) => {
+    if (app.approval_request_id) await cancelApproval(tx, app.approval_request_id, actorUserId, 'Cancelled by maker');
     await recordAppStatus(tx, 'ACCOUNT', id, app.status, 'CANCELLED', actorUserId);
     return tx.account_applications.update({ where: { id }, data: { status: 'CANCELLED' } });
   });
@@ -163,6 +198,7 @@ export const applicationInclude = {
   account_type: true,
   account: { select: { id: true, account_no: true, status: true } },
   creator: { select: { username: true, employee: { select: { full_name: true } } } },
+  sourced_by: { select: { id: true, employee_code: true, full_name: true, user: { select: { user_roles: { select: { role: { select: { code: true } } } } } } } },
   nominees: true,
 } satisfies Prisma.account_applicationsInclude;
 

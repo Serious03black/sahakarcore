@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useGet } from '@/lib/hooks';
 import { date, inr } from '@/lib/format';
-import { Card, Empty, ErrorBox, Spinner, StatusBadge } from '@/components/ui';
+import { Card, Empty, ErrorBox, Notice, Spinner, StatusBadge } from '@/components/ui';
 import { List, ReceiptModal, RowLink, TxnRow, accountLink } from '@/components/domain';
 
 export function DashboardPage() {
@@ -29,6 +29,8 @@ export function DashboardPage() {
         <div className="text-3xl font-semibold tabular-nums">{inr(x.totals.deposits)}</div>
         {x.totals.loanOutstanding !== '0.00' && <div className="mt-1 text-sm text-white/80">{t('dash.loanOutstanding')}: <span className="tabular-nums">{inr(x.totals.loanOutstanding)}</span></div>}
       </div>
+
+      {x.kycStatus && x.kycStatus !== 'VERIFIED' && <Notice kind="warn">{t('dash.kycPending')}</Notice>}
 
       <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
         {[

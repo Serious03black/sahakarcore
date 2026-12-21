@@ -7,7 +7,7 @@ import { reconcilePayments, systemUserId } from '../modules/payments/payments.se
 import { runReconciliation } from '../modules/ledger/ledger.routes';
 import { prisma } from '../database/prisma';
 import { businessDate } from '../shared/dates';
-import { previousPeriod, runFdReferralCommissions, runMonthlyCommissions } from '../modules/referrals/referrals.service';
+import { previousPeriod, runFdReferralCommissions, runMonthlyCommissions, runStaffFdCommissions } from '../modules/referrals/referrals.service';
 
 const running = new Set<string>();
 
@@ -37,7 +37,8 @@ export const jobs = {
     const sysId = await systemUserId();
     const chit = await runMonthlyCommissions(previousPeriod(), sysId);
     const fd = await runFdReferralCommissions(businessDate(), sysId);
-    return { chit, fd };
+    const staffFd = await runStaffFdCommissions(businessDate());
+    return { chit, fd, staffFd };
   },
 };
 

@@ -77,6 +77,28 @@ export async function audit(input: AuditInput): Promise<void> {
   }
 }
 
+/** Writes a row into employee_activity_logs when an employee acts (including auth lifecycle). */
+export async function logEmployeeActivity(input: {
+  employeeId?: number | null;
+  activity: string;
+  entityType?: string;
+  entityId?: string | number | null;
+  ip?: string;
+}) {
+  if (!input.employeeId) return;
+  await prisma.employee_activity_logs
+    .create({
+      data: {
+        employee_id: input.employeeId,
+        activity: input.activity,
+        entity_type: input.entityType ?? null,
+        entity_id: input.entityId != null ? String(input.entityId) : null,
+        ip_address: input.ip?.slice(0, 45) ?? null,
+      },
+    })
+    .catch(() => undefined);
+}
+
 /** Convenience wrapper deriving actor + request metadata from an Express request. */
 export function auditReq(req: Request, action: string, entityType?: string, entityId?: string | number, details?: unknown) {
   const a = req.auth;
@@ -91,19 +113,7 @@ export function auditReq(req: Request, action: string, entityType?: string, enti
     userAgent: req.ctx?.userAgent,
     requestId: req.ctx?.requestId,
   });
-  if (a?.employeeId) {
-    prisma.employee_activity_logs
-      .create({
-        data: {
-          employee_id: a.employeeId,
-          activity: action,
-          entity_type: entityType,
-          entity_id: entityId != null ? String(entityId) : null,
-          ip_address: req.ctx?.ip?.slice(0, 45),
-        },
-      })
-      .catch(() => undefined);
-  }
+  void logEmployeeActivity({ employeeId: a?.employeeId, activity: action, entityType, entityId, ip: req.ctx?.ip });
   return p;
 }
 

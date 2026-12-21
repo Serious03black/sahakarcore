@@ -60,6 +60,10 @@ const en: Dict = {
   'e.DOCUMENTS_MISSING': 'Required KYC documents are missing', 'e.KYC_NOT_VERIFIED': 'Customer KYC is not verified yet', 'e.KYC_DUPLICATE': 'This ID is already registered to another customer',
   'e.RATE_LIMITED': 'Too many requests, please wait a moment', 'e.NETWORK': 'Cannot reach the server', 'e.SELF_VERIFICATION_NOT_ALLOWED': 'The employee who registered the customer cannot verify their KYC',
   'e.PASSWORD_POLICY': 'Password does not meet the policy', 'e.IDEMPOTENCY_KEY_REUSED': 'This request was already submitted with different details',
+  'e.KYC_REQUIRED': 'Capture at least one KYC ID record first', 'e.KYC_REJECTED': 'Customer KYC was rejected',
+  'e.GUARANTORS_REQUIRED': 'Required number of guarantors must be added', 'e.OPEN_CASH_SESSIONS': 'Close and verify all cash sessions before day close',
+  'e.APPLICATION_NOT_CANCELLABLE': 'This application can no longer be cancelled', 'e.INVALID_DATE_OF_BIRTH': 'Invalid date of birth',
+  'e.DAY_ALREADY_CLOSED': 'This business date is already closed', 'e.LEDGER_NOT_BALANCED': 'Ledger is not balanced for this date',
 };
 
 const mr: Dict = {
@@ -106,6 +110,10 @@ const mr: Dict = {
   'e.DOCUMENTS_MISSING': 'आवश्यक केवायसी कागदपत्रे नाहीत', 'e.KYC_NOT_VERIFIED': 'ग्राहकाचे केवायसी अद्याप पडताळलेले नाही', 'e.KYC_DUPLICATE': 'हा ओळख क्रमांक दुसऱ्या ग्राहकाकडे नोंदलेला आहे',
   'e.RATE_LIMITED': 'खूप विनंत्या, थोडे थांबा', 'e.NETWORK': 'सर्व्हरशी संपर्क होत नाही', 'e.SELF_VERIFICATION_NOT_ALLOWED': 'ग्राहकाची नोंदणी करणारा कर्मचारी त्याचे केवायसी पडताळू शकत नाही',
   'e.PASSWORD_POLICY': 'पासवर्ड धोरणात बसत नाही', 'e.IDEMPOTENCY_KEY_REUSED': 'ही विनंती वेगळ्या तपशीलासह आधीच सादर झाली आहे',
+  'e.KYC_REQUIRED': 'आधी किमान एक केवायसी ओळख नोंदवा', 'e.KYC_REJECTED': 'ग्राहकाचे केवायसी नाकारले आहे',
+  'e.GUARANTORS_REQUIRED': 'आवश्यक तितके जामीनदार जोडणे गरजेचे आहे', 'e.OPEN_CASH_SESSIONS': 'दिवस बंद करण्यापूर्वी सर्व रोख सत्रे बंद व पडताळलेली असावीत',
+  'e.APPLICATION_NOT_CANCELLABLE': 'हा अर्ज आता रद्द करता येत नाही', 'e.INVALID_DATE_OF_BIRTH': 'जन्मतारीख अवैध आहे',
+  'e.DAY_ALREADY_CLOSED': 'हा व्यवसाय दिवस आधीच बंद झाला आहे', 'e.LEDGER_NOT_BALANCED': 'या तारखेची खतावणी संतुलित नाही',
 };
 
 // page-level strings live in i18n-pages.ts; core entries win on conflict

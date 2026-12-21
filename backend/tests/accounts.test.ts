@@ -130,4 +130,19 @@ describe('account opening workflow (CSA → Manager → CEO)', () => {
     expect(r.status).toBe(409);
     expect(r.body.error.code).toBe('KYC_DUPLICATE');
   });
+
+  it('maker can cancel their own pending application (preventing single-approver deadlock)', async () => {
+    const customer = await registerCustomer(t);
+    const app = await as(t.ceo).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'SAVINGS' });
+    const sub = await as(t.ceo).post(`/api/v1/applications/${app.body.data.id}/submit`);
+    const aprId = sub.body.data.approval_request_id;
+    await as(t.manager).post(`/api/v1/approvals/${aprId}/approve`, {});
+    // Another user cannot cancel a CEO_PENDING application, but the maker (ceo) can
+    expect((await as(t.csa).post(`/api/v1/applications/${app.body.data.id}/cancel`)).status).toBe(409);
+    const cancelled = await as(t.ceo).post(`/api/v1/applications/${app.body.data.id}/cancel`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.data.status).toBe('CANCELLED');
+    const apr = await prisma.approval_requests.findUniqueOrThrow({ where: { id: aprId } });
+    expect(apr.status).toBe('CANCELLED');
+  });
 });

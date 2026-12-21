@@ -210,6 +210,108 @@ export async function runFdReferralCommissions(asOfDate = businessDate(), system
   return { asOfDate: asOfStr, created, credited };
 }
 
+export const STAFF_FD_COMMISSION_ROLES = [
+  'TELECALLER',
+  'SALES_EXECUTIVE',
+  'SALES_TEAM_LEADER',
+  'CASHIER',
+  'MANAGER',
+  'SUPER_ADMIN',
+] as const;
+
+export function resolveStaffFdRole(roleCodes: string[]): string | null {
+  if (roleCodes.includes('CASHIER')) return 'CASHIER';
+  if (roleCodes.includes('TELECALLER')) return 'TELECALLER';
+  if (roleCodes.includes('SALES_EXECUTIVE')) return 'SALES_EXECUTIVE';
+  if (roleCodes.includes('SALES_TEAM_LEADER')) return 'SALES_TEAM_LEADER';
+  if (roleCodes.includes('MANAGER')) return 'MANAGER';
+  if (roleCodes.includes('SUPER_ADMIN')) return 'SUPER_ADMIN';
+  return null;
+}
+
+/**
+ * Calculates yearly FD sourcing commissions on completed 12-month anniversaries for FDs
+ * attributed to a staff member (`sourced_by_employee_id`):
+ *  - TELECALLER: 0.30% p.a.
+ *  - SALES_EXECUTIVE / SALES_TEAM_LEADER: 0.30% p.a.
+ *  - CASHIER: 1.50% p.a.
+ *  - MANAGER / SUPER_ADMIN: 0.20% p.a.
+ * Idempotent via dedupe_key = SFD:<fd_account_id>:Y<year>.
+ */
+export async function runStaffFdCommissions(asOfDate = businessDate()) {
+  const asOfDay = dateOnly(asOfDate.toISOString().slice(0, 10));
+  const asOfStr = asOfDay.toISOString().slice(0, 10);
+  const parseRate = async (key: string, def: string) => {
+    try {
+      const r = D(await getSetting(key, def)).toDecimalPlaces(4);
+      return r.greaterThan(0) && r.lte(100) ? r : ZERO;
+    } catch {
+      return ZERO;
+    }
+  };
+  const [telecallerRate, salesRate, cashierRate, managementRate] = await Promise.all([
+    parseRate('staff_commission.fd_telecaller_percent', '0.30'),
+    parseRate('staff_commission.fd_sales_percent', '0.30'),
+    parseRate('staff_commission.fd_cashier_percent', '1.50'),
+    parseRate('staff_commission.fd_management_percent', '0.20'),
+  ]);
+  const rateForRole = (roleCode: string | null) => {
+    if (roleCode === 'CASHIER') return cashierRate;
+    if (roleCode === 'TELECALLER') return telecallerRate;
+    if (roleCode === 'SALES_EXECUTIVE' || roleCode === 'SALES_TEAM_LEADER') return salesRate;
+    if (roleCode === 'MANAGER' || roleCode === 'SUPER_ADMIN') return managementRate;
+    return ZERO;
+  };
+
+  const fds = await prisma.fd_accounts.findMany({
+    where: {
+      start_date: { not: null },
+      sourced_by_employee_id: { not: null },
+      status: { in: ['ACTIVE', 'MATURED', 'PREMATURE_CLOSED', 'CLOSED'] },
+    },
+    include: {
+      sourced_by: { select: { id: true, user: { select: { user_roles: { select: { role: { select: { code: true } } } } } } } },
+    },
+  });
+
+  let created = 0;
+  for (const fd of fds) {
+    if (!fd.sourced_by) continue;
+    const roleCode = resolveStaffFdRole(fd.sourced_by.user.user_roles.map((r) => r.role.code));
+    const rate = rateForRole(roleCode);
+    if (!roleCode || !rate.greaterThan(0)) continue;
+    const maxYears = Math.floor(fd.tenure_months / 12);
+    for (let yearNo = 1; yearNo <= maxYears; yearNo++) {
+      const anniversary = addMonths(fd.start_date!, yearNo * 12);
+      if (anniversary > asOfDay) break;
+      if (fd.closed_on && fd.closed_on < anniversary) break;
+      const amount = r2(D(fd.principal).mul(rate).div(100));
+      if (!amount.greaterThan(0)) continue;
+      const period = periodOf(anniversary);
+      const dedupeKey = `SFD:${fd.id}:Y${yearNo}`;
+      try {
+        await prisma.staff_fd_commissions.create({
+          data: {
+            employee_id: fd.sourced_by.id,
+            role_code: roleCode,
+            fd_account_id: fd.id,
+            fd_year: yearNo,
+            dedupe_key: dedupeKey,
+            period,
+            principal: fd.principal,
+            rate_percent: rate,
+            amount,
+          },
+        });
+        created++;
+      } catch (e) {
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      }
+    }
+  }
+  return { asOfDate: asOfStr, created };
+}
+
 /** Credits every PENDING_ACCOUNT commission whose referrer now has an active savings account. */
 export async function creditPendingCommissions(systemUserId: number) {
   const pending = await prisma.referral_commissions.findMany({ where: { status: 'PENDING_ACCOUNT' }, orderBy: { id: 'asc' } });

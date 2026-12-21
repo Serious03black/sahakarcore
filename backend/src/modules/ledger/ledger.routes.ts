@@ -163,8 +163,8 @@ ledgerRouter.post(
     if (date > businessDate()) throw badRequest('CANNOT_CLOSE_FUTURE_DATE');
     const existing = await prisma.day_closings.findUnique({ where: { business_date: date } });
     if (existing?.status === 'CLOSED') throw conflict('DAY_ALREADY_CLOSED');
-    const open = await prisma.cash_sessions.count({ where: { business_date: date, status: 'OPEN' } });
-    if (open) throw unprocessable('OPEN_CASH_SESSIONS', `${open} cash session(s) still open`);
+    const unverified = await prisma.cash_sessions.count({ where: { business_date: date, status: { in: ['OPEN', 'CLOSED'] } } });
+    if (unverified) throw unprocessable('OPEN_CASH_SESSIONS', `${unverified} cash session(s) still open or awaiting verification`);
     const pending = await prisma.transactions.count({ where: { business_date: date, status: { in: ['APPROVED'] } } });
     if (pending) throw unprocessable('APPROVED_UNPOSTED_TRANSACTIONS', `${pending} approved transaction(s) not yet posted`);
     const totals = await prisma.journal_lines.aggregate({ where: { journal_entry: { business_date: date } }, _sum: { debit: true, credit: true } });

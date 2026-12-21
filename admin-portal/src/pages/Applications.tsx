@@ -58,30 +58,39 @@ export function ApplicationsPage() {
 interface AppForm {
   accountTypeCode: (typeof PRODUCT_CODES)[number];
   schemeId: string; amount: string; tenureMonths: string; fundingSource: string; fundingAccountId: string;
-  payoutAccountId: string; autoRenew: boolean; agentEmployeeId: string; groupId: string;
+  payoutAccountId: string; autoRenew: boolean; agentEmployeeId: string; sourcedByEmployeeId: string; groupId: string;
 }
-const blank: AppForm = { accountTypeCode: 'SAVINGS', schemeId: '', amount: '', tenureMonths: '', fundingSource: 'NONE', fundingAccountId: '', payoutAccountId: '', autoRenew: false, agentEmployeeId: '', groupId: '' };
+const blank: AppForm = { accountTypeCode: 'SAVINGS', schemeId: '', amount: '', tenureMonths: '', fundingSource: 'NONE', fundingAccountId: '', payoutAccountId: '', autoRenew: false, agentEmployeeId: '', sourcedByEmployeeId: '', groupId: '' };
 const schemeKey: Record<string, string> = { FD: 'FD', RD: 'RD', DAILY_DEPOSIT: 'DAILY_DEPOSIT', CHIT_FUND: 'CHIT_FUND' };
 
 export function ApplicationNewPage() {
   const { t, tn } = useI18n();
+  const { me } = useAuth();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const [customer, setCustomer] = useState<CustomerLite | null>(null);
   const [v, setV] = useState<AppForm>(blank);
+  const [sourcedTouched, setSourcedTouched] = useState(false);
   const [submitNow, setSubmitNow] = useState(true);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const products = useGet<any>('/products');
   const agents = useGet<any[]>('/employees', { role: 'FD_RD_OPERATOR', status: 'ACTIVE', pageSize: 100 });
+  const isFd = v.accountTypeCode === 'FD';
+  const sourcingStaff = useGet<any[]>(isFd ? '/accounts/sourcing-staff' : null);
   const presetId = sp.get('customerId');
   const preset = useGet<any>(presetId && !customer ? `/customers/${presetId}` : null);
+  const myEmployeeId = me?.employee?.id;
   useEffect(() => { if (preset.data && !customer) setCustomer(preset.data); }, [preset.data, customer]);
+  useEffect(() => {
+    if (isFd && !sourcedTouched && v.sourcedByEmployeeId === '' && myEmployeeId && sourcingStaff.data?.some((e) => e.id === myEmployeeId)) {
+      setV((x) => ({ ...x, sourcedByEmployeeId: String(myEmployeeId) }));
+    }
+  }, [isFd, sourcedTouched, v.sourcedByEmployeeId, myEmployeeId, sourcingStaff.data]);
 
   const s = <K extends keyof AppForm>(k: K, val: AppForm[K]) => setV((x) => ({ ...x, [k]: val }));
   const schemes: any[] = schemeKey[v.accountTypeCode] ? products.data?.schemes?.[schemeKey[v.accountTypeCode]] ?? [] : [];
   const scheme = schemes.find((x) => String(x.id) === v.schemeId);
-  const isFd = v.accountTypeCode === 'FD';
   const isRd = v.accountTypeCode === 'RD';
   const isDd = v.accountTypeCode === 'DAILY_DEPOSIT';
   const isChit = v.accountTypeCode === 'CHIT_FUND';
@@ -101,6 +110,7 @@ export function ApplicationNewPage() {
         tenureMonths: v.tenureMonths ? Number(v.tenureMonths) : undefined,
         fundingSource: isFd ? v.fundingSource : 'NONE',
         fundingAccountId: isFd && v.fundingSource === 'SAVINGS_TRANSFER' && v.fundingAccountId ? Number(v.fundingAccountId) : undefined,
+        sourcedByEmployeeId: isFd ? (v.sourcedByEmployeeId ? Number(v.sourcedByEmployeeId) : null) : undefined,
         params: {
           payoutAccountId: isFd && v.payoutAccountId ? Number(v.payoutAccountId) : undefined,
           autoRenew: isFd ? v.autoRenew : undefined,
@@ -185,6 +195,16 @@ export function ApplicationNewPage() {
                 </Field>
                 {v.fundingSource === 'SAVINGS_TRANSFER' && <CustomerAccountSelect customerId={customer?.id} category="SAVINGS" value={v.fundingAccountId} onChange={(x) => s('fundingAccountId', x)} label={t('fd.fundingAccount')} required />}
                 <CustomerAccountSelect customerId={customer?.id} category="SAVINGS" value={v.payoutAccountId} onChange={(x) => s('payoutAccountId', x)} label={t('fd.payoutAccount')} />
+                <Field label={t('fd.sourcedBy')} hint={t('fd.sourcedByHint')}>
+                  <Select value={v.sourcedByEmployeeId} onChange={(e) => { setSourcedTouched(true); s('sourcedByEmployeeId', e.target.value); }}>
+                    <option value="">{t('fd.noneSourced')}</option>
+                    {sourcingStaff.data?.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.full_name} ({e.employee_code}) · {e.roles.map((r: string) => t(`role.${r}`)).join(', ')}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
                 <label className="flex items-center gap-2 self-end py-2 text-sm"><input type="checkbox" checked={v.autoRenew} onChange={(e) => s('autoRenew', e.target.checked)} />{t('fd.autoRenew')}</label>
               </div>
               <p className="mt-2 text-xs text-slate-500">{t('fd.fundingNote')}</p>
@@ -251,7 +271,7 @@ function SchemeSummary({ scheme, kind }: { scheme: any; kind: string }) {
 export function ApplicationDetailPage() {
   const { id } = useParams();
   const { t, tn } = useI18n();
-  const { can } = useAuth();
+  const { can, me } = useAuth();
   const [cancel, setCancel] = useState(false);
   const a = useGet<any>(`/applications/${id}`);
   const submit = useAction(() => api.post(`/applications/${id}/submit`), { success: t('app.submitted') });
@@ -263,6 +283,8 @@ export function ApplicationDetailPage() {
   if (a.error) return <ErrorBox error={a.error} />;
   const x = a.data;
   const editable = ['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(x.status);
+  const makerPendingCancel = ['MANAGER_PENDING', 'MANAGER_APPROVED', 'CEO_PENDING'].includes(x.status) && x.created_by === me?.id;
+  const canCancel = (editable && can('applications.cancel')) || makerPendingCancel;
   const p = x.product_params ?? {};
   return (
     <div>
@@ -272,7 +294,7 @@ export function ApplicationDetailPage() {
         subtitle={`${tn(x.account_type)} · ${x.channel} · ${t('c.created')} ${dateTime(x.created_at)}`}
         actions={<>
           {editable && can('applications.create') && <Button onClick={() => submit.mutate()} loading={submit.isPending}>{x.status === 'DRAFT' ? t('c.submit') : t('app.resubmit')}</Button>}
-          {editable && can('applications.cancel') && <Button variant="danger" onClick={() => setCancel(true)}>{t('c.cancel')}</Button>}
+          {canCancel && <Button variant="danger" onClick={() => setCancel(true)}>{t('c.cancel')}</Button>}
           {x.fulfilment_status === 'FAILED' && can('applications.create') && <Button variant="secondary" loading={fulfil.isPending} onClick={() => fulfil.mutate()}>{t('app.retryFulfil')}</Button>}
           {x.account && <Link to={`/accounts/${x.account.id}`}><Button variant="secondary">{t('app.viewAccount')}</Button></Link>}
         </>}
@@ -292,6 +314,7 @@ export function ApplicationDetailPage() {
               [t('c.tenure'), x.tenure_months ? `${x.tenure_months} ${t('c.months')}` : '—'],
               [t('fd.fundingSource'), t(`mode.${x.funding_source}`)],
               [t('fd.autoRenew'), p.autoRenew === undefined ? '—' : p.autoRenew ? t('c.yes') : t('c.no')],
+              ...(x.account_type?.code === 'FD' ? [[t('fd.sourcedBy'), x.sourced_by ? `${x.sourced_by.full_name} (${x.sourced_by.employee_code})` : '—'] as [string, string]] : []),
               [t('c.by'), x.creator?.employee?.full_name ?? x.creator?.username],
               [t('app.submittedAt'), dateTime(x.submitted_at)],
               [t('app.fulfilment'), <StatusBadge status={x.fulfilment_status} />],

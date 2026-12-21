@@ -33,13 +33,14 @@ const passwordRule = z.string().min(10, 'auth.policyHint').max(128).regex(/[A-Za
 export function LoginPage() {
   const { t } = useI18n();
   const { login, verifyLoginOtp, resendLoginOtp } = useAuth();
+  const [sp] = useSearchParams();
   const [error, setError] = useState<unknown>(null);
   const [otpChallenge, setOtpChallenge] = useState<{ otpToken: string; target: string } | null>(null);
   const [resent, setResent] = useState(false);
   const [resending, setResending] = useState(false);
 
   const schema = z.object({ username: z.string().trim().min(1, 'c.required'), password: z.string().min(1, 'c.required') });
-  const f = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { username: '', password: '' } });
+  const f = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { username: sp.get('no') ?? '', password: '' } });
 
   const otpSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'auth.codeInvalid') });
   const otpForm = useForm<z.infer<typeof otpSchema>>({ resolver: zodResolver(otpSchema), defaultValues: { code: '' } });
@@ -176,6 +177,7 @@ export function SignupPage() {
   const [otpChallenge, setOtpChallenge] = useState<{ otpToken: string; mobile: string; maskedMobile: string } | null>(null);
   const [signupToken, setSignupToken] = useState<string>('');
   const [createdCustomerNo, setCreatedCustomerNo] = useState<string>('');
+  const [copiedNo, setCopiedNo] = useState(false);
   const [resent, setResent] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -260,11 +262,15 @@ export function SignupPage() {
   });
 
   if (step === 'done') {
+    const copyNo = async () => {
+      try { await navigator.clipboard.writeText(createdCustomerNo); setCopiedNo(true); } catch { /* clipboard unavailable */ }
+    };
     return (
       <Shell title={t('auth.signupTitle')}>
         <div className="space-y-4">
           <Notice kind="success">{t('auth.signupDone', { customerNo: createdCustomerNo })}</Notice>
-          <Button className="h-11 w-full" onClick={() => nav('/login')}>{t('auth.signIn')}</Button>
+          <Button variant="secondary" className="h-10 w-full" onClick={copyNo}>{copiedNo ? t('ref.copied') : t('auth.copyCustomerNo')}</Button>
+          <Button className="h-11 w-full" onClick={() => nav(`/login?no=${encodeURIComponent(createdCustomerNo)}`)}>{t('auth.signIn')}</Button>
         </div>
       </Shell>
     );

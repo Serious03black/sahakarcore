@@ -141,7 +141,10 @@ cashierRouter.get(
     let totalIn = D(0);
     let totalOut = D(0);
     for (const t of txns) {
-      for (const m of t.cash_movements) (m.direction === 'IN' ? (totalIn = totalIn.plus(m.amount)) : (totalOut = totalOut.plus(m.amount)));
+      for (const m of t.cash_movements) {
+        if (m.direction === 'IN') totalIn = totalIn.plus(m.amount);
+        else totalOut = totalOut.plus(m.amount);
+      }
       const e = byType[t.txn_type] ?? { count: 0, total: '0.00' };
       byType[t.txn_type] = { count: e.count + 1, total: D(e.total).plus(t.amount).toFixed(2) };
     }

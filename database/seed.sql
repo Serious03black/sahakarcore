@@ -9,7 +9,7 @@
 -- The `system` user is DISABLED and its password hash is of a random value that was never stored: it cannot log in.
 -- No staff login is created here. Create the first CEO with `npm run db:seed` (prints a one-time password)
 -- or `npm run user:set-password -- <username>` after loading sample-data.sql.
--- Rows: branches=1, roles=7, permissions=58, role_permissions=151, users=1, account_types=6, approval_workflows=5, approval_steps=7, transaction_limits=4, ledger_accounts=33, ledger_mappings=19, financial_years=2, fd_schemes=2, rd_schemes=1, daily_deposit_schemes=1, chit_schemes=1, loan_schemes=3, cash_registers=2, system_settings=14
+-- Rows: branches=1, roles=9, permissions=66, role_permissions=197, users=1, account_types=6, approval_workflows=5, approval_steps=7, transaction_limits=4, ledger_accounts=34, ledger_mappings=20, financial_years=2, fd_schemes=3, rd_schemes=1, daily_deposit_schemes=1, chit_schemes=1, loan_schemes=3, cash_registers=2, system_settings=22
 -- Run once on an empty schema, after schema.sql / indexes.sql / constraints.sql.
 -- =====================================================================
 SET NAMES utf8mb4;
@@ -18,19 +18,21 @@ START TRANSACTION;
 
 -- branches (1)
 INSERT INTO `branches` (`id`, `code`, `name`, `address`, `is_active`, `created_at`) VALUES
-('1', '001', 'Head Office', 'Synthetic address, Pune, Maharashtra', '1', '2026-12-03 06:35:00.633');
+('1', '001', 'Head Office', 'Synthetic address, Pune, Maharashtra', '1', '2026-12-21 05:31:18.858');
 
--- roles (7)
+-- roles (9)
 INSERT INTO `roles` (`id`, `code`, `name`, `description`, `rank`, `is_system`, `created_at`) VALUES
-('1', 'SUPER_ADMIN', 'CEO / Super Admin', 'Chief executive: final approvals, institution settings, full oversight', '100', '1', '2026-12-03 06:35:00.513'),
-('2', 'MANAGER', 'Branch Manager', 'Employee administration, first-level approvals, daily operations', '80', '1', '2026-12-03 06:35:00.518'),
-('3', 'CUSTOMER_SERVICE_ASSOCIATE', 'Customer Service Associate', 'Customer registration, KYC, account applications', '40', '1', '2026-12-03 06:35:00.521'),
-('4', 'CASHIER', 'Cashier', 'Cash deposits, withdrawals, cash sessions', '40', '1', '2026-12-03 06:35:00.523'),
-('5', 'FD_RD_OPERATOR', 'FD/RD Operator', 'FD, RD, Daily Deposit and Chit Fund servicing', '40', '1', '2026-12-03 06:35:00.525'),
-('6', 'SALES_EXECUTIVE', 'Sales Executive', 'Leads, follow-ups and customer acquisition', '30', '1', '2026-12-03 06:35:00.526'),
-('7', 'CUSTOMER', 'Customer', 'Customer portal user', '0', '1', '2026-12-03 06:35:00.528');
+('1', 'SUPER_ADMIN', 'CEO / Super Admin', 'Chief executive: final approvals, institution settings, full oversight', '100', '1', '2026-12-21 05:31:18.325'),
+('2', 'MANAGER', 'Branch Manager', 'Employee administration, first-level approvals, daily operations', '80', '1', '2026-12-21 05:31:18.337'),
+('3', 'CUSTOMER_SERVICE_ASSOCIATE', 'Customer Service Associate', 'Customer registration, KYC, account applications', '40', '1', '2026-12-21 05:31:18.343'),
+('4', 'CASHIER', 'Cashier', 'Cash deposits, withdrawals, cash sessions', '40', '1', '2026-12-21 05:31:18.350'),
+('5', 'FD_RD_OPERATOR', 'FD/RD Operator', 'FD, RD, Daily Deposit and Chit Fund servicing', '40', '1', '2026-12-21 05:31:18.356'),
+('6', 'SALES_TEAM_LEADER', 'Sales Team Leader', 'Creates and manages a team of sales executives, records their monthly sales', '35', '1', '2026-12-21 05:31:18.362'),
+('7', 'SALES_EXECUTIVE', 'Sales Executive', 'Leads, follow-ups and customer acquisition', '30', '1', '2026-12-21 05:31:18.369'),
+('8', 'TELECALLER', 'Telecaller', 'Telecalling leads, follow-ups and FD customer acquisition', '30', '1', '2026-12-21 05:31:18.376'),
+('9', 'CUSTOMER', 'Customer', 'Customer portal user', '0', '1', '2026-12-21 05:31:18.381');
 
--- permissions (58)
+-- permissions (66)
 INSERT INTO `permissions` (`id`, `code`, `module`, `description`) VALUES
 ('1', 'dashboard.view', 'dashboard', 'View role dashboard'),
 ('2', 'employees.read', 'employees', 'View employees'),
@@ -87,11 +89,19 @@ INSERT INTO `permissions` (`id`, `code`, `module`, `description`) VALUES
 ('53', 'workflows.manage', 'settings', 'Configure approval workflows'),
 ('54', 'leads.read', 'sales', 'View leads'),
 ('55', 'leads.manage', 'sales', 'Create and update leads and follow-ups'),
-('56', 'service_requests.read', 'service', 'View customer service requests'),
-('57', 'service_requests.manage', 'service', 'Process customer service requests'),
-('58', 'customer.self', 'customer', 'Customer self-service (own data only)');
+('56', 'sales_team.manage', 'sales', 'Sales Team Leader: create / manage own team members and record their monthly sales'),
+('57', 'sales_team.view', 'sales', 'View own sales team monthly leaderboard'),
+('58', 'sales_team.oversee', 'sales', 'View every sales team, leaderboard and customer record (read-only)'),
+('59', 'sales_records.manage', 'sales', 'Add / edit / delete own acquired-customer reference records'),
+('60', 'referrals.read', 'referrals', 'View customer referrals and referral commissions'),
+('61', 'referrals.manage', 'referrals', 'Link a referrer to a customer and run the monthly commission calculation'),
+('62', 'staff_commissions.read', 'referrals', 'View staff FD sourcing commissions'),
+('63', 'staff_commissions.manage', 'referrals', 'Calculate and pay staff FD sourcing commissions'),
+('64', 'service_requests.read', 'service', 'View customer service requests'),
+('65', 'service_requests.manage', 'service', 'Process customer service requests'),
+('66', 'customer.self', 'customer', 'Customer self-service (own data only)');
 
--- role_permissions (151)
+-- role_permissions (197)
 INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('1', '1'),
 ('1', '2'),
@@ -144,8 +154,13 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('1', '53'),
 ('1', '54'),
 ('1', '55'),
-('1', '56'),
-('1', '57'),
+('1', '58'),
+('1', '60'),
+('1', '61'),
+('1', '62'),
+('1', '63'),
+('1', '64'),
+('1', '65'),
 ('2', '1'),
 ('2', '2'),
 ('2', '3'),
@@ -187,13 +202,18 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('2', '44'),
 ('2', '45'),
 ('2', '46'),
-('2', '47'),
+('2', '47');
+INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('2', '50'),
 ('2', '54'),
-('2', '56'),
-('2', '57'),
-('3', '1');
-INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
+('2', '58'),
+('2', '60'),
+('2', '61'),
+('2', '62'),
+('2', '63'),
+('2', '64'),
+('2', '65'),
+('3', '1'),
 ('3', '8'),
 ('3', '9'),
 ('3', '10'),
@@ -209,10 +229,15 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('3', '40'),
 ('3', '41'),
 ('3', '54'),
-('3', '56'),
-('3', '57'),
+('3', '60'),
+('3', '61'),
+('3', '64'),
+('3', '65'),
 ('4', '1'),
 ('4', '8'),
+('4', '15'),
+('4', '16'),
+('4', '17'),
 ('4', '20'),
 ('4', '23'),
 ('4', '24'),
@@ -226,6 +251,7 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('4', '44'),
 ('4', '45'),
 ('4', '47'),
+('4', '62'),
 ('5', '1'),
 ('5', '8'),
 ('5', '15'),
@@ -242,30 +268,60 @@ INSERT INTO `role_permissions` (`role_id`, `permission_id`) VALUES
 ('5', '47'),
 ('6', '1'),
 ('6', '8'),
+('6', '15'),
+('6', '16'),
+('6', '17'),
+('6', '34'),
 ('6', '54'),
 ('6', '55'),
-('7', '58');
+('6', '56'),
+('6', '57'),
+('6', '59'),
+('6', '62'),
+('7', '1'),
+('7', '8'),
+('7', '15'),
+('7', '16'),
+('7', '17'),
+('7', '34'),
+('7', '54'),
+('7', '55'),
+('7', '57'),
+('7', '59'),
+('7', '62'),
+('8', '1'),
+('8', '8'),
+('8', '15'),
+('8', '16'),
+('8', '17'),
+('8', '34'),
+('8', '54'),
+('8', '55'),
+('8', '57'),
+('8', '59'),
+('8', '62'),
+('9', '66');
 
 -- users (1)
 INSERT INTO `users` (`id`, `username`, `email`, `mobile`, `password_hash`, `user_type`, `status`, `mfa_enabled`, `mfa_secret_enc`, `failed_login_count`, `locked_until`, `must_change_password`, `password_changed_at`, `last_login_at`, `preferred_language`, `created_at`, `updated_at`, `deleted_at`) VALUES
-('1', 'system', NULL, NULL, '$argon2id$v=19$m=19456,t=2,p=1$CSSoNBaIGZdLHz77MU4fMw$WAqlYBBN+EigGTUXsEK30G//71HmJMirVonhD7V2N6E', 'EMPLOYEE', 'DISABLED', '0', NULL, '0', NULL, '0', NULL, NULL, 'en', '2026-12-03 06:35:00.836', '2026-12-03 06:35:00.836', NULL);
+('1', 'system', NULL, NULL, '$argon2id$v=19$m=19456,t=2,p=1$EmEs9XUSzZjxwcGutI4ifg$tsMZshllDnE81DKvjmisvbiI9j8zuzkycf5xgAzpw4Y', 'EMPLOYEE', 'DISABLED', '0', NULL, '0', NULL, '0', NULL, NULL, 'en', '2026-12-21 05:31:19.866', '2026-12-21 05:31:19.866', NULL);
 
 -- account_types (6)
 INSERT INTO `account_types` (`id`, `code`, `category`, `name_en`, `name_mr`, `number_code`, `opening_workflow_code`, `control_mapping_key`, `allow_cash_deposit`, `allow_cash_withdrawal`, `is_active`, `created_at`) VALUES
-('1', 'SAVINGS', 'SAVINGS', 'Saving Account', 'बचत खाते', '10', 'ACCOUNT_OPENING', 'SAVINGS_DEPOSITS', '1', '1', '1', '2026-12-03 06:35:00.734'),
-('2', 'RD', 'RECURRING_DEPOSIT', 'Recurring Deposit', 'आवर्ती ठेव', '20', 'ACCOUNT_OPENING', 'RD_DEPOSITS', '0', '0', '1', '2026-12-03 06:35:00.737'),
-('3', 'FD', 'FIXED_DEPOSIT', 'Fixed Deposit', 'मुदत ठेव', '30', 'ACCOUNT_OPENING', 'FD_DEPOSITS', '0', '0', '1', '2026-12-03 06:35:00.739'),
-('4', 'DAILY_DEPOSIT', 'DAILY_DEPOSIT', 'Daily Deposit', 'दैनिक ठेव', '40', 'ACCOUNT_OPENING', 'DD_DEPOSITS', '0', '0', '1', '2026-12-03 06:35:00.740'),
-('5', 'CHIT_FUND', 'CHIT_FUND', 'Chit Fund', 'भिशी', '50', 'ACCOUNT_OPENING', 'CHIT_SUBSCRIPTIONS', '0', '0', '1', '2026-12-03 06:35:00.742'),
-('6', 'LOAN', 'LOAN', 'Loan Account', 'कर्ज खाते', '60', 'LOAN_SANCTION', 'LOANS_RECEIVABLE', '0', '0', '1', '2026-12-03 06:35:00.743');
+('1', 'SAVINGS', 'SAVINGS', 'Saving Account', 'बचत खाते', '10', 'ACCOUNT_OPENING', 'SAVINGS_DEPOSITS', '1', '1', '1', '2026-12-21 05:31:19.414'),
+('2', 'RD', 'RECURRING_DEPOSIT', 'Recurring Deposit', 'आवर्ती ठेव', '20', 'ACCOUNT_OPENING', 'RD_DEPOSITS', '0', '0', '1', '2026-12-21 05:31:19.420'),
+('3', 'FD', 'FIXED_DEPOSIT', 'Fixed Deposit', 'मुदत ठेव', '30', 'ACCOUNT_OPENING', 'FD_DEPOSITS', '0', '0', '1', '2026-12-21 05:31:19.426'),
+('4', 'DAILY_DEPOSIT', 'DAILY_DEPOSIT', 'Daily Deposit', 'दैनिक ठेव', '40', 'ACCOUNT_OPENING', 'DD_DEPOSITS', '0', '0', '1', '2026-12-21 05:31:19.431'),
+('5', 'CHIT_FUND', 'CHIT_FUND', 'Chit Fund', 'भिशी', '50', 'ACCOUNT_OPENING', 'CHIT_SUBSCRIPTIONS', '0', '0', '1', '2026-12-21 05:31:19.437'),
+('6', 'LOAN', 'LOAN', 'Loan Account', 'कर्ज खाते', '60', 'LOAN_SANCTION', 'LOANS_RECEIVABLE', '0', '0', '1', '2026-12-21 05:31:19.444');
 
 -- approval_workflows (5)
 INSERT INTO `approval_workflows` (`id`, `code`, `version`, `name`, `entity_type`, `min_amount`, `max_amount`, `is_active`, `created_at`) VALUES
-('1', 'ACCOUNT_OPENING', '1', 'Account opening - Manager then CEO', 'ACCOUNT_APPLICATION', NULL, NULL, '1', '2026-12-03 06:35:00.746'),
-('2', 'LOAN_SANCTION', '1', 'Loan - Manager verification then CEO sanction', 'LOAN_APPLICATION', NULL, NULL, '1', '2026-12-03 06:35:00.748'),
-('3', 'HIGH_VALUE_WITHDRAWAL', '1', 'High value cash withdrawal - Manager', 'TRANSACTION', NULL, NULL, '1', '2026-12-03 06:35:00.751'),
-('4', 'TXN_REVERSAL', '1', 'Transaction reversal - Manager', 'TRANSACTION_REVERSAL', NULL, NULL, '1', '2026-12-03 06:35:00.753'),
-('5', 'ONLINE_WITHDRAWAL', '1', 'Online withdrawal - Manager', 'PAYMENT_REQUEST', NULL, NULL, '1', '2026-12-03 06:35:00.755');
+('1', 'ACCOUNT_OPENING', '1', 'Account opening - Manager then CEO', 'ACCOUNT_APPLICATION', NULL, NULL, '1', '2026-12-21 05:31:19.455'),
+('2', 'LOAN_SANCTION', '1', 'Loan - Manager verification then CEO sanction', 'LOAN_APPLICATION', NULL, NULL, '1', '2026-12-21 05:31:19.469'),
+('3', 'HIGH_VALUE_WITHDRAWAL', '1', 'High value cash withdrawal - Manager', 'TRANSACTION', NULL, NULL, '1', '2026-12-21 05:31:19.479'),
+('4', 'TXN_REVERSAL', '1', 'Transaction reversal - Manager', 'TRANSACTION_REVERSAL', NULL, NULL, '1', '2026-12-21 05:31:19.489'),
+('5', 'ONLINE_WITHDRAWAL', '1', 'Online withdrawal - Manager', 'PAYMENT_REQUEST', NULL, NULL, '1', '2026-12-21 05:31:19.499');
 
 -- approval_steps (7)
 INSERT INTO `approval_steps` (`id`, `workflow_id`, `step_order`, `name`, `role_code`, `pending_status`, `approved_status`, `sla_hours`) VALUES
@@ -279,118 +335,129 @@ INSERT INTO `approval_steps` (`id`, `workflow_id`, `step_order`, `name`, `role_c
 
 -- transaction_limits (4)
 INSERT INTO `transaction_limits` (`id`, `txn_type`, `channel`, `approval_threshold`, `max_per_txn`, `daily_limit`, `approval_workflow_code`, `is_active`, `updated_at`) VALUES
-('1', 'CASH_DEPOSIT', 'CASH', NULL, '1000000.00', NULL, NULL, '1', '2026-12-03 06:35:00.756'),
-('2', 'CASH_WITHDRAWAL', 'CASH', '200000.00', '1000000.00', '500000.00', 'HIGH_VALUE_WITHDRAWAL', '1', '2026-12-03 06:35:00.759'),
-('3', 'ONLINE_DEPOSIT', 'ONLINE', NULL, '500000.00', '1000000.00', NULL, '1', '2026-12-03 06:35:00.760'),
-('4', 'ONLINE_WITHDRAWAL', 'ONLINE', '0.00', '200000.00', '200000.00', 'ONLINE_WITHDRAWAL', '1', '2026-12-03 06:35:00.762');
+('1', 'CASH_DEPOSIT', 'CASH', NULL, '1000000.00', NULL, NULL, '1', '2026-12-21 05:31:19.507'),
+('2', 'CASH_WITHDRAWAL', 'CASH', '200000.00', '1000000.00', '500000.00', 'HIGH_VALUE_WITHDRAWAL', '1', '2026-12-21 05:31:19.520'),
+('3', 'ONLINE_DEPOSIT', 'ONLINE', NULL, '500000.00', '1000000.00', NULL, '1', '2026-12-21 05:31:19.528'),
+('4', 'ONLINE_WITHDRAWAL', 'ONLINE', '0.00', '200000.00', '200000.00', 'ONLINE_WITHDRAWAL', '1', '2026-12-21 05:31:19.539');
 
--- ledger_accounts (33)
+-- ledger_accounts (34)
 INSERT INTO `ledger_accounts` (`id`, `code`, `name`, `name_mr`, `account_type`, `normal_balance`, `parent_id`, `is_postable`, `is_active`, `created_at`) VALUES
-('1', '1000', 'Assets', 'मालमत्ता', 'ASSET', 'DEBIT', NULL, '0', '1', '2026-12-03 06:35:00.636'),
-('2', '1100', 'Cash in Hand', 'हातातील रोख', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-03 06:35:00.639'),
-('3', '1101', 'Cash - Main Counter', 'रोख - मुख्य काउंटर', 'ASSET', 'DEBIT', '2', '1', '1', '2026-12-03 06:35:00.641'),
-('4', '1102', 'Cash - Counter 2', 'रोख - काउंटर २', 'ASSET', 'DEBIT', '2', '1', '1', '2026-12-03 06:35:00.644'),
-('5', '1200', 'Bank Balances', 'बँक शिल्लक', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-03 06:35:00.646'),
-('6', '1201', 'Bank - Settlement Current Account', 'बँक - चालू खाते', 'ASSET', 'DEBIT', '5', '1', '1', '2026-12-03 06:35:00.648'),
-('7', '1300', 'Payment Gateway Clearing', 'पेमेंट गेटवे क्लिअरिंग', 'ASSET', 'DEBIT', '1', '1', '1', '2026-12-03 06:35:00.650'),
-('8', '1310', 'Daily Deposit Collections in Transit', 'दैनिक ठेव संकलन (प्रवासात)', 'ASSET', 'DEBIT', '1', '1', '1', '2026-12-03 06:35:00.652'),
-('9', '1400', 'Loans and Advances', 'कर्जे व अग्रिमे', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-03 06:35:00.654'),
-('10', '1401', 'Loans Receivable - Members', 'सभासद कर्ज येणे', 'ASSET', 'DEBIT', '9', '1', '1', '2026-12-03 06:35:00.656'),
-('11', '2000', 'Liabilities', 'देणी', 'LIABILITY', 'CREDIT', NULL, '0', '1', '2026-12-03 06:35:00.658'),
-('12', '2100', 'Member Deposits', 'सभासद ठेवी', 'LIABILITY', 'CREDIT', '11', '0', '1', '2026-12-03 06:35:00.660'),
-('13', '2101', 'Savings Deposits', 'बचत ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-03 06:35:00.662'),
-('14', '2102', 'Fixed Deposits', 'मुदत ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-03 06:35:00.664'),
-('15', '2103', 'Recurring Deposits', 'आवर्ती ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-03 06:35:00.666'),
-('16', '2104', 'Daily Deposits', 'दैनिक ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-03 06:35:00.668'),
-('17', '2200', 'Chit Fund', 'भिशी निधी', 'LIABILITY', 'CREDIT', '11', '0', '1', '2026-12-03 06:35:00.670'),
-('18', '2201', 'Chit Subscriptions Pool', 'भिशी वर्गणी', 'LIABILITY', 'CREDIT', '17', '1', '1', '2026-12-03 06:35:00.673'),
-('19', '2202', 'Chit Dividend Payable', 'भिशी लाभांश देय', 'LIABILITY', 'CREDIT', '17', '1', '1', '2026-12-03 06:35:00.675'),
-('20', '2300', 'Online Withdrawal Payable', 'ऑनलाइन पैसे काढणे देय', 'LIABILITY', 'CREDIT', '11', '1', '1', '2026-12-03 06:35:00.677'),
-('21', '3000', 'Equity', 'भांडवल', 'EQUITY', 'CREDIT', NULL, '0', '1', '2026-12-03 06:35:00.678'),
-('22', '3100', 'Share Capital', 'भाग भांडवल', 'EQUITY', 'CREDIT', '21', '1', '1', '2026-12-03 06:35:00.681'),
-('23', '3200', 'Reserve Fund', 'राखीव निधी', 'EQUITY', 'CREDIT', '21', '1', '1', '2026-12-03 06:35:00.683'),
-('24', '4000', 'Income', 'उत्पन्न', 'INCOME', 'CREDIT', NULL, '0', '1', '2026-12-03 06:35:00.684'),
-('25', '4100', 'Interest on Loans', 'कर्जावरील व्याज', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-03 06:35:00.687'),
-('26', '4200', 'Penal Interest and Charges', 'दंड व्याज व शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-03 06:35:00.689'),
-('27', '4300', 'Loan Processing Fees', 'कर्ज प्रक्रिया शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-03 06:35:00.691'),
-('28', '4400', 'Chit Foreman Commission', 'भिशी फोरमन कमिशन', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-03 06:35:00.693'),
-('29', '4500', 'Premature Closure Charges', 'मुदतपूर्व बंद शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-03 06:35:00.695'),
-('30', '5000', 'Expenses', 'खर्च', 'EXPENSE', 'DEBIT', NULL, '0', '1', '2026-12-03 06:35:00.697'),
-('31', '5100', 'Interest on Deposits', 'ठेवींवरील व्याज', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-03 06:35:00.699'),
-('32', '5200', 'Cash Shortage / Excess', 'रोख कमी / जास्त', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-03 06:35:00.701'),
-('33', '5300', 'Daily Deposit Agent Commission', 'दैनिक ठेव प्रतिनिधी कमिशन', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-03 06:35:00.703');
+('1', '1000', 'Assets', 'मालमत्ता', 'ASSET', 'DEBIT', NULL, '0', '1', '2026-12-21 05:31:18.866'),
+('2', '1100', 'Cash in Hand', 'हातातील रोख', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-21 05:31:18.885'),
+('3', '1101', 'Cash - Main Counter', 'रोख - मुख्य काउंटर', 'ASSET', 'DEBIT', '2', '1', '1', '2026-12-21 05:31:18.899'),
+('4', '1102', 'Cash - Counter 2', 'रोख - काउंटर २', 'ASSET', 'DEBIT', '2', '1', '1', '2026-12-21 05:31:18.912'),
+('5', '1200', 'Bank Balances', 'बँक शिल्लक', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-21 05:31:18.922'),
+('6', '1201', 'Bank - Settlement Current Account', 'बँक - चालू खाते', 'ASSET', 'DEBIT', '5', '1', '1', '2026-12-21 05:31:18.930'),
+('7', '1300', 'Payment Gateway Clearing', 'पेमेंट गेटवे क्लिअरिंग', 'ASSET', 'DEBIT', '1', '1', '1', '2026-12-21 05:31:18.938'),
+('8', '1310', 'Daily Deposit Collections in Transit', 'दैनिक ठेव संकलन (प्रवासात)', 'ASSET', 'DEBIT', '1', '1', '1', '2026-12-21 05:31:18.946'),
+('9', '1400', 'Loans and Advances', 'कर्जे व अग्रिमे', 'ASSET', 'DEBIT', '1', '0', '1', '2026-12-21 05:31:18.956'),
+('10', '1401', 'Loans Receivable - Members', 'सभासद कर्ज येणे', 'ASSET', 'DEBIT', '9', '1', '1', '2026-12-21 05:31:18.963'),
+('11', '2000', 'Liabilities', 'देणी', 'LIABILITY', 'CREDIT', NULL, '0', '1', '2026-12-21 05:31:18.971'),
+('12', '2100', 'Member Deposits', 'सभासद ठेवी', 'LIABILITY', 'CREDIT', '11', '0', '1', '2026-12-21 05:31:18.979'),
+('13', '2101', 'Savings Deposits', 'बचत ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-21 05:31:18.988'),
+('14', '2102', 'Fixed Deposits', 'मुदत ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-21 05:31:18.999'),
+('15', '2103', 'Recurring Deposits', 'आवर्ती ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-21 05:31:19.011'),
+('16', '2104', 'Daily Deposits', 'दैनिक ठेवी', 'LIABILITY', 'CREDIT', '12', '1', '1', '2026-12-21 05:31:19.021'),
+('17', '2200', 'Chit Fund', 'भिशी निधी', 'LIABILITY', 'CREDIT', '11', '0', '1', '2026-12-21 05:31:19.035'),
+('18', '2201', 'Chit Subscriptions Pool', 'भिशी वर्गणी', 'LIABILITY', 'CREDIT', '17', '1', '1', '2026-12-21 05:31:19.045'),
+('19', '2202', 'Chit Dividend Payable', 'भिशी लाभांश देय', 'LIABILITY', 'CREDIT', '17', '1', '1', '2026-12-21 05:31:19.057'),
+('20', '2300', 'Online Withdrawal Payable', 'ऑनलाइन पैसे काढणे देय', 'LIABILITY', 'CREDIT', '11', '1', '1', '2026-12-21 05:31:19.067'),
+('21', '3000', 'Equity', 'भांडवल', 'EQUITY', 'CREDIT', NULL, '0', '1', '2026-12-21 05:31:19.075'),
+('22', '3100', 'Share Capital', 'भाग भांडवल', 'EQUITY', 'CREDIT', '21', '1', '1', '2026-12-21 05:31:19.088'),
+('23', '3200', 'Reserve Fund', 'राखीव निधी', 'EQUITY', 'CREDIT', '21', '1', '1', '2026-12-21 05:31:19.100'),
+('24', '4000', 'Income', 'उत्पन्न', 'INCOME', 'CREDIT', NULL, '0', '1', '2026-12-21 05:31:19.112'),
+('25', '4100', 'Interest on Loans', 'कर्जावरील व्याज', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-21 05:31:19.120'),
+('26', '4200', 'Penal Interest and Charges', 'दंड व्याज व शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-21 05:31:19.134'),
+('27', '4300', 'Loan Processing Fees', 'कर्ज प्रक्रिया शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-21 05:31:19.147'),
+('28', '4400', 'Chit Foreman Commission', 'भिशी फोरमन कमिशन', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-21 05:31:19.162'),
+('29', '4500', 'Premature Closure Charges', 'मुदतपूर्व बंद शुल्क', 'INCOME', 'CREDIT', '24', '1', '1', '2026-12-21 05:31:19.170'),
+('30', '5000', 'Expenses', 'खर्च', 'EXPENSE', 'DEBIT', NULL, '0', '1', '2026-12-21 05:31:19.175'),
+('31', '5100', 'Interest on Deposits', 'ठेवींवरील व्याज', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-21 05:31:19.183'),
+('32', '5200', 'Cash Shortage / Excess', 'रोख कमी / जास्त', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-21 05:31:19.191'),
+('33', '5300', 'Daily Deposit Agent Commission', 'दैनिक ठेव प्रतिनिधी कमिशन', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-21 05:31:19.199'),
+('34', '5400', 'Customer Referral Commission', 'ग्राहक संदर्भ कमिशन', 'EXPENSE', 'DEBIT', '30', '1', '1', '2026-12-21 05:31:19.207');
 
--- ledger_mappings (19)
+-- ledger_mappings (20)
 INSERT INTO `ledger_mappings` (`id`, `mapping_key`, `ledger_account_id`, `description`, `updated_at`) VALUES
-('1', 'CASH_IN_HAND', '3', 'Default cash ledger (each cash register has its own ledger)', '2026-12-03 06:35:00.706'),
-('2', 'BANK_SETTLEMENT', '6', 'Bank account receiving gateway settlements / paying payouts', '2026-12-03 06:35:00.708'),
-('3', 'PAYMENT_GATEWAY_CLEARING', '7', 'Verified online collections awaiting settlement', '2026-12-03 06:35:00.710'),
-('4', 'DD_COLLECTION_IN_TRANSIT', '8', 'Daily deposit cash held by agents until remitted to a cashier', '2026-12-03 06:35:00.712'),
-('5', 'LOANS_RECEIVABLE', '10', 'Loan principal outstanding (loan account sub-ledger)', '2026-12-03 06:35:00.713'),
-('6', 'SAVINGS_DEPOSITS', '13', 'Savings account deposits', '2026-12-03 06:35:00.715'),
-('7', 'FD_DEPOSITS', '14', 'Fixed deposits', '2026-12-03 06:35:00.716'),
-('8', 'RD_DEPOSITS', '15', 'Recurring deposits', '2026-12-03 06:35:00.718'),
-('9', 'DD_DEPOSITS', '16', 'Daily deposits', '2026-12-03 06:35:00.719'),
-('10', 'CHIT_SUBSCRIPTIONS', '18', 'Chit subscriptions collected from members', '2026-12-03 06:35:00.721'),
-('11', 'CHIT_DIVIDEND_PAYABLE', '19', 'Auction discount payable to members as dividend', '2026-12-03 06:35:00.722'),
-('12', 'ONLINE_WITHDRAWAL_PAYABLE', '20', 'Approved online withdrawals awaiting bank payout', '2026-12-03 06:35:00.723'),
-('13', 'LOAN_INTEREST_INCOME', '25', 'Interest received on loans (cash basis)', '2026-12-03 06:35:00.724'),
-('14', 'PENAL_INCOME', '26', 'Penal interest, late fees and RD penalties', '2026-12-03 06:35:00.726'),
-('15', 'PROCESSING_FEE_INCOME', '27', 'Loan processing fees', '2026-12-03 06:35:00.728'),
-('16', 'CHIT_COMMISSION_INCOME', '28', 'Foreman commission on chit auctions', '2026-12-03 06:35:00.729'),
-('17', 'PREMATURE_CHARGES_INCOME', '29', 'Foreclosure charges', '2026-12-03 06:35:00.730'),
-('18', 'DEPOSIT_INTEREST_EXPENSE', '31', 'Interest paid on FD / RD / Daily deposits', '2026-12-03 06:35:00.732'),
-('19', 'CASH_DIFFERENCE', '32', 'Cash shortage (debit) / excess (credit) at session close', '2026-12-03 06:35:00.733');
+('1', 'CASH_IN_HAND', '3', 'Default cash ledger (each cash register has its own ledger)', '2026-12-21 05:31:19.216'),
+('2', 'BANK_SETTLEMENT', '6', 'Bank account receiving gateway settlements / paying payouts', '2026-12-21 05:31:19.226'),
+('3', 'PAYMENT_GATEWAY_CLEARING', '7', 'Verified online collections awaiting settlement', '2026-12-21 05:31:19.233'),
+('4', 'DD_COLLECTION_IN_TRANSIT', '8', 'Daily deposit cash held by agents until remitted to a cashier', '2026-12-21 05:31:19.242'),
+('5', 'LOANS_RECEIVABLE', '10', 'Loan principal outstanding (loan account sub-ledger)', '2026-12-21 05:31:19.252'),
+('6', 'SAVINGS_DEPOSITS', '13', 'Savings account deposits', '2026-12-21 05:31:19.262'),
+('7', 'FD_DEPOSITS', '14', 'Fixed deposits', '2026-12-21 05:31:19.270'),
+('8', 'RD_DEPOSITS', '15', 'Recurring deposits', '2026-12-21 05:31:19.279'),
+('9', 'DD_DEPOSITS', '16', 'Daily deposits', '2026-12-21 05:31:19.287'),
+('10', 'CHIT_SUBSCRIPTIONS', '18', 'Chit subscriptions collected from members', '2026-12-21 05:31:19.299'),
+('11', 'CHIT_DIVIDEND_PAYABLE', '19', 'Auction discount payable to members as dividend', '2026-12-21 05:31:19.321'),
+('12', 'ONLINE_WITHDRAWAL_PAYABLE', '20', 'Approved online withdrawals awaiting bank payout', '2026-12-21 05:31:19.337'),
+('13', 'LOAN_INTEREST_INCOME', '25', 'Interest received on loans (cash basis)', '2026-12-21 05:31:19.355'),
+('14', 'PENAL_INCOME', '26', 'Penal interest, late fees and RD penalties', '2026-12-21 05:31:19.367'),
+('15', 'PROCESSING_FEE_INCOME', '27', 'Loan processing fees', '2026-12-21 05:31:19.377'),
+('16', 'CHIT_COMMISSION_INCOME', '28', 'Foreman commission on chit auctions', '2026-12-21 05:31:19.386'),
+('17', 'PREMATURE_CHARGES_INCOME', '29', 'Foreclosure charges', '2026-12-21 05:31:19.393'),
+('18', 'DEPOSIT_INTEREST_EXPENSE', '31', 'Interest paid on FD / RD / Daily deposits', '2026-12-21 05:31:19.399'),
+('19', 'CASH_DIFFERENCE', '32', 'Cash shortage (debit) / excess (credit) at session close', '2026-12-21 05:31:19.404'),
+('20', 'REFERRAL_COMMISSION_EXPENSE', '34', 'Monthly commission paid to customers for referred chit investment', '2026-12-21 05:31:19.409');
 
 -- financial_years (2)
 INSERT INTO `financial_years` (`id`, `code`, `start_date`, `end_date`, `status`, `closed_at`) VALUES
 ('1', 'FY2026-27', '2026-04-01', '2027-03-31', 'OPEN', NULL),
 ('2', 'FY2027-28', '2027-04-01', '2028-03-31', 'OPEN', NULL);
 
--- fd_schemes (2)
+-- fd_schemes (3)
 INSERT INTO `fd_schemes` (`id`, `code`, `version`, `name_en`, `name_mr`, `min_amount`, `max_amount`, `min_tenure_months`, `max_tenure_months`, `interest_rate`, `senior_citizen_bonus`, `compounding`, `premature_penalty_rate`, `min_lock_in_months`, `effective_from`, `effective_to`, `is_active`, `created_at`) VALUES
-('1', 'FD-STD', '1', 'Standard Fixed Deposit', 'सामान्य मुदत ठेव', '1000.00', '10000000.00', '12', '60', '7.5000', '0.5000', 'QUARTERLY', '1.0000', '3', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.787'),
-('2', 'FD-SHORT', '1', 'Short Term Fixed Deposit', 'अल्प मुदत ठेव', '1000.00', '5000000.00', '3', '11', '6.2500', '0.2500', 'SIMPLE', '1.0000', '1', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.789');
+('1', 'FD-STD', '1', 'Standard Fixed Deposit', 'सामान्य मुदत ठेव', '1000.00', '10000000.00', '12', '60', '7.5000', '0.5000', 'QUARTERLY', '1.0000', '3', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.689'),
+('2', 'FD-REGULAR', '1', 'Regular Fixed Deposit (6.5%)', 'नियमित मुदत ठेव (६.५%)', '1000.00', '10000000.00', '12', '60', '6.5000', '0.5000', 'QUARTERLY', '1.0000', '3', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.699'),
+('3', 'FD-SHORT', '1', 'Short Term Fixed Deposit', 'अल्प मुदत ठेव', '1000.00', '5000000.00', '3', '11', '6.2500', '0.2500', 'SIMPLE', '1.0000', '1', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.707');
 
 -- rd_schemes (1)
 INSERT INTO `rd_schemes` (`id`, `code`, `version`, `name_en`, `name_mr`, `min_installment`, `installment_multiple`, `min_tenure_months`, `max_tenure_months`, `interest_rate`, `compounding`, `penalty_per_hundred`, `grace_days`, `max_missed_installments`, `premature_penalty_rate`, `effective_from`, `effective_to`, `is_active`, `created_at`) VALUES
-('1', 'RD-STD', '1', 'Standard Recurring Deposit', 'सामान्य आवर्ती ठेव', '100.00', '10.00', '6', '60', '7.0000', 'QUARTERLY', '1.50', '5', '6', '1.0000', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.791');
+('1', 'RD-STD', '1', 'Standard Recurring Deposit', 'सामान्य आवर्ती ठेव', '100.00', '10.00', '6', '60', '7.0000', 'QUARTERLY', '1.50', '5', '6', '1.0000', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.718');
 
 -- daily_deposit_schemes (1)
 INSERT INTO `daily_deposit_schemes` (`id`, `code`, `version`, `name_en`, `name_mr`, `min_daily_amount`, `tenure_months`, `interest_rate`, `agent_commission_rate`, `premature_penalty_rate`, `min_lock_in_months`, `effective_from`, `effective_to`, `is_active`, `created_at`) VALUES
-('1', 'DD-STD', '1', 'Daily Deposit (Pigmy)', 'दैनिक ठेव (पिग्मी)', '20.00', '12', '4.0000', '2.0000', '1.0000', '3', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.794');
+('1', 'DD-STD', '1', 'Daily Deposit (Pigmy)', 'दैनिक ठेव (पिग्मी)', '20.00', '12', '4.0000', '2.0000', '1.0000', '3', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.727');
 
 -- chit_schemes (1)
 INSERT INTO `chit_schemes` (`id`, `code`, `version`, `name_en`, `name_mr`, `chit_value`, `member_count`, `duration_months`, `installment_amount`, `foreman_commission_rate`, `max_discount_rate`, `late_fee_per_installment`, `is_active`, `created_at`) VALUES
-('1', 'CHIT-1L-20', '1', 'Chit 1 Lakh / 20 months', 'भिशी १ लाख / २० महिने', '100000.00', '20', '20', '5000.00', '5.0000', '30.0000', '50.00', '1', '2026-12-03 06:35:00.797');
+('1', 'CHIT-1L-20', '1', 'Chit 1 Lakh / 20 months', 'भिशी १ लाख / २० महिने', '100000.00', '20', '20', '5000.00', '5.0000', '30.0000', '50.00', '1', '2026-12-21 05:31:19.737');
 
 -- loan_schemes (3)
 INSERT INTO `loan_schemes` (`id`, `code`, `version`, `name_en`, `name_mr`, `loan_type`, `interest_rate`, `interest_method`, `min_amount`, `max_amount`, `min_tenure_months`, `max_tenure_months`, `processing_fee_rate`, `penal_rate`, `foreclosure_charge_rate`, `guarantors_required`, `effective_from`, `effective_to`, `is_active`, `created_at`) VALUES
-('1', 'PL-STD', '1', 'Personal Loan', 'वैयक्तिक कर्ज', 'PERSONAL', '12.0000', 'REDUCING_BALANCE', '10000.00', '500000.00', '6', '60', '1.0000', '2.0000', '2.0000', '2', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.799'),
-('2', 'GOLD', '1', 'Gold Loan', 'सोने तारण कर्ज', 'GOLD', '9.5000', 'REDUCING_BALANCE', '5000.00', '1000000.00', '3', '24', '0.5000', '2.0000', '0.0000', '0', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.802'),
-('3', 'BIZ-FLAT', '1', 'Small Business Loan (flat)', 'लघु व्यवसाय कर्ज (फ्लॅट)', 'BUSINESS', '11.0000', 'FLAT', '25000.00', '1000000.00', '12', '60', '1.0000', '2.0000', '2.0000', '1', '2026-04-01', NULL, '1', '2026-12-03 06:35:00.804');
+('1', 'PL-STD', '1', 'Personal Loan', 'वैयक्तिक कर्ज', 'PERSONAL', '12.0000', 'REDUCING_BALANCE', '10000.00', '500000.00', '6', '60', '1.0000', '2.0000', '2.0000', '2', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.748'),
+('2', 'GOLD', '1', 'Gold Loan', 'सोने तारण कर्ज', 'GOLD', '9.5000', 'REDUCING_BALANCE', '5000.00', '1000000.00', '3', '24', '0.5000', '2.0000', '0.0000', '0', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.757'),
+('3', 'BIZ-FLAT', '1', 'Small Business Loan (flat)', 'लघु व्यवसाय कर्ज (फ्लॅट)', 'BUSINESS', '11.0000', 'FLAT', '25000.00', '1000000.00', '12', '60', '1.0000', '2.0000', '2.0000', '1', '2026-04-01', NULL, '1', '2026-12-21 05:31:19.764');
 
 -- cash_registers (2)
 INSERT INTO `cash_registers` (`id`, `code`, `name`, `branch_id`, `ledger_account_id`, `is_active`, `created_at`) VALUES
-('1', 'CTR1', 'Main Counter', '1', '3', '1', '2026-12-03 06:35:00.810'),
-('2', 'CTR2', 'Counter 2', '1', '4', '1', '2026-12-03 06:35:00.813');
+('1', 'CTR1', 'Main Counter', '1', '3', '1', '2026-12-21 05:31:19.793'),
+('2', 'CTR2', 'Counter 2', '1', '4', '1', '2026-12-21 05:31:19.802');
 
--- system_settings (14)
+-- system_settings (22)
 INSERT INTO `system_settings` (`setting_key`, `value`, `value_type`, `description`, `is_public`, `updated_by`, `updated_at`) VALUES
-('accounts.savings_min_balance', '500.00', 'NUMBER', 'Minimum balance applied to new savings accounts', '0', NULL, '2026-12-03 06:35:00.778'),
-('cash.max_difference_without_verification', '0.00', 'NUMBER', 'Cash differences above this need manager verification', '0', NULL, '2026-12-03 06:35:00.782'),
-('deposits.senior_citizen_age', '60', 'NUMBER', 'Age at which the FD senior citizen bonus applies', '0', NULL, '2026-12-03 06:35:00.781'),
-('institution.address', 'Synthetic address, Pune, Maharashtra', 'STRING', 'Address printed on receipts and statements', '1', NULL, '2026-12-03 06:35:00.768'),
-('institution.name', 'SahakarCore Demo Patsanstha', 'STRING', 'Institution display name', '1', NULL, '2026-12-03 06:35:00.764'),
-('institution.name_mr', 'सहकारकोर डेमो पतसंस्था', 'STRING', 'Institution name in Marathi', '1', NULL, '2026-12-03 06:35:00.766'),
-('institution.registration_no', 'REG-DEMO-0001', 'STRING', 'Registration number printed on statements', '1', NULL, '2026-12-03 06:35:00.770'),
-('kyc.required_documents', 'PHOTO,ID_PROOF', 'STRING', 'Documents required before an application can be submitted', '0', NULL, '2026-12-03 06:35:00.780'),
-('payments.request_expiry_minutes', '30', 'NUMBER', 'Online deposit request expiry', '0', NULL, '2026-12-03 06:35:00.783'),
-('security.enforce_mfa', 'true', 'BOOLEAN', 'Require TOTP MFA for the roles listed in security.mfa_roles', '0', NULL, '2026-12-03 06:35:00.771'),
-('security.lockout_minutes', '15', 'NUMBER', 'Lockout duration after too many failures', '0', NULL, '2026-12-03 06:35:00.776'),
-('security.max_failed_logins', '5', 'NUMBER', 'Failed logins before the account is locked', '0', NULL, '2026-12-03 06:35:00.774'),
-('security.mfa_roles', 'SUPER_ADMIN,MANAGER', 'STRING', 'Roles that must use MFA', '0', NULL, '2026-12-03 06:35:00.772'),
-('security.password_min_length', '10', 'NUMBER', 'Minimum password length', '0', NULL, '2026-12-03 06:35:00.777');
+('accounts.savings_min_balance', '500.00', 'NUMBER', 'Minimum balance applied to new savings accounts', '0', NULL, '2026-12-21 05:31:19.611'),
+('cash.max_difference_without_verification', '0.00', 'NUMBER', 'Cash differences above this need manager verification', '0', NULL, '2026-12-21 05:31:19.627'),
+('deposits.senior_citizen_age', '60', 'NUMBER', 'Age at which the FD senior citizen bonus applies', '0', NULL, '2026-12-21 05:31:19.622'),
+('institution.address', 'Synthetic address, Pune, Maharashtra', 'STRING', 'Address printed on receipts and statements', '1', NULL, '2026-12-21 05:31:19.568'),
+('institution.name', 'SahakarCore Demo Patsanstha', 'STRING', 'Institution display name', '1', NULL, '2026-12-21 05:31:19.554'),
+('institution.name_mr', 'सहकारकोर डेमो पतसंस्था', 'STRING', 'Institution name in Marathi', '1', NULL, '2026-12-21 05:31:19.562'),
+('institution.registration_no', 'REG-DEMO-0001', 'STRING', 'Registration number printed on statements', '1', NULL, '2026-12-21 05:31:19.577'),
+('kyc.required_documents', 'PHOTO,ID_PROOF', 'STRING', 'Documents required before an application can be submitted', '0', NULL, '2026-12-21 05:31:19.616'),
+('payments.request_expiry_minutes', '30', 'NUMBER', 'Online deposit request expiry', '0', NULL, '2026-12-21 05:31:19.632'),
+('referral.chit_commission_percent', '1.00', 'NUMBER', 'Fixed % of a referred customer\'s chit installments paid in a month, credited to the referrer', '0', NULL, '2026-12-21 05:31:19.642'),
+('referral.enabled', 'true', 'BOOLEAN', 'Pay referral commission on referred customers\' chit installments and FDs', '0', NULL, '2026-12-21 05:31:19.637'),
+('referral.fd_existing_percent', '0.50', 'NUMBER', 'Annual % of a referred customer\'s active FD principal when the referrer also holds an active FD', '0', NULL, '2026-12-21 05:31:19.647'),
+('referral.fd_only_percent', '0.30', 'NUMBER', 'Annual % of a referred customer\'s active FD principal when the referrer holds no active FD', '0', NULL, '2026-12-21 05:31:19.652'),
+('security.enforce_mfa', 'true', 'BOOLEAN', 'Require TOTP MFA for the roles listed in security.mfa_roles', '0', NULL, '2026-12-21 05:31:19.584'),
+('security.lockout_minutes', '15', 'NUMBER', 'Lockout duration after too many failures', '0', NULL, '2026-12-21 05:31:19.602'),
+('security.max_failed_logins', '5', 'NUMBER', 'Failed logins before the account is locked', '0', NULL, '2026-12-21 05:31:19.595'),
+('security.mfa_roles', 'SUPER_ADMIN,MANAGER', 'STRING', 'Roles that must use MFA', '0', NULL, '2026-12-21 05:31:19.590'),
+('security.password_min_length', '10', 'NUMBER', 'Minimum password length', '0', NULL, '2026-12-21 05:31:19.607'),
+('staff_commission.fd_cashier_percent', '1.50', 'NUMBER', 'Annual % of active FD principal earned by a Cashier who sourced the FD', '0', NULL, '2026-12-21 05:31:19.667'),
+('staff_commission.fd_management_percent', '0.20', 'NUMBER', 'Annual % of active FD principal earned by Manager / CEO who sourced the FD', '0', NULL, '2026-12-21 05:31:19.673'),
+('staff_commission.fd_sales_percent', '0.30', 'NUMBER', 'Annual % of active FD principal earned by Sales Executive / Leader who sourced the FD', '0', NULL, '2026-12-21 05:31:19.662'),
+('staff_commission.fd_telecaller_percent', '0.30', 'NUMBER', 'Annual % of active FD principal earned by a Telecaller who sourced the FD', '0', NULL, '2026-12-21 05:31:19.657');
 
 COMMIT;
 SET FOREIGN_KEY_CHECKS = 1;

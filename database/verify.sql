@@ -26,6 +26,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('TABLE', 'login_sessions', 'login_sessions'),
   ('TABLE', 'refresh_tokens', 'refresh_tokens'),
   ('TABLE', 'password_reset_tokens', 'password_reset_tokens'),
+  ('TABLE', 'mobile_otp_challenges', 'mobile_otp_challenges'),
   ('TABLE', 'employees', 'employees'),
   ('TABLE', 'employee_profiles', 'employee_profiles'),
   ('TABLE', 'employee_permissions', 'employee_permissions'),
@@ -93,6 +94,10 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('TABLE', 'audit_logs', 'audit_logs'),
   ('TABLE', 'document_access_logs', 'document_access_logs'),
   ('TABLE', 'system_settings', 'system_settings'),
+  ('TABLE', 'referral_commissions', 'referral_commissions'),
+  ('TABLE', 'sales_performance', 'sales_performance'),
+  ('TABLE', 'sales_customer_records', 'sales_customer_records'),
+  ('TABLE', 'staff_fd_commissions', 'staff_fd_commissions'),
   ('INDEX', 'role_permissions', 'role_permissions_permission_id_idx'),
   ('INDEX', 'users', 'users_mobile_idx'),
   ('INDEX', 'users', 'users_email_idx'),
@@ -104,6 +109,8 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('INDEX', 'refresh_tokens', 'refresh_tokens_session_id_idx'),
   ('INDEX', 'refresh_tokens', 'refresh_tokens_family_id_idx'),
   ('INDEX', 'password_reset_tokens', 'password_reset_tokens_user_id_purpose_idx'),
+  ('INDEX', 'mobile_otp_challenges', 'mobile_otp_challenges_mobile_purpose_idx'),
+  ('INDEX', 'mobile_otp_challenges', 'mobile_otp_challenges_expires_at_idx'),
   ('INDEX', 'employees', 'employees_branch_id_idx'),
   ('INDEX', 'employees', 'employees_reports_to_id_idx'),
   ('INDEX', 'employees', 'employees_status_idx'),
@@ -115,6 +122,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('INDEX', 'customers', 'customers_branch_id_idx'),
   ('INDEX', 'customers', 'customers_status_idx'),
   ('INDEX', 'customers', 'customers_created_by_idx'),
+  ('INDEX', 'customers', 'customers_referred_by_customer_id_idx'),
   ('INDEX', 'customer_addresses', 'customer_addresses_customer_id_idx'),
   ('INDEX', 'customer_kyc', 'customer_kyc_customer_id_idx'),
   ('INDEX', 'customer_documents', 'customer_documents_customer_id_idx'),
@@ -128,6 +136,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('INDEX', 'account_applications', 'account_applications_status_idx'),
   ('INDEX', 'account_applications', 'account_applications_created_by_idx'),
   ('INDEX', 'account_applications', 'account_applications_funding_account_id_idx'),
+  ('INDEX', 'account_applications', 'account_applications_sourced_by_employee_id_idx'),
   ('INDEX', 'application_status_history', 'application_status_history_application_type_application_id_idx'),
   ('INDEX', 'accounts', 'accounts_customer_id_idx'),
   ('INDEX', 'accounts', 'accounts_account_type_id_status_idx'),
@@ -161,6 +170,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('INDEX', 'fd_accounts', 'fd_accounts_scheme_id_idx'),
   ('INDEX', 'fd_accounts', 'fd_accounts_status_maturity_date_idx'),
   ('INDEX', 'fd_accounts', 'fd_accounts_payout_account_id_idx'),
+  ('INDEX', 'fd_accounts', 'fd_accounts_sourced_by_employee_id_idx'),
   ('INDEX', 'rd_accounts', 'rd_accounts_scheme_id_idx'),
   ('INDEX', 'rd_accounts', 'rd_accounts_status_maturity_date_idx'),
   ('INDEX', 'rd_installments', 'rd_installments_due_date_status_idx'),
@@ -215,6 +225,20 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('INDEX', 'audit_logs', 'audit_logs_created_at_idx'),
   ('INDEX', 'document_access_logs', 'document_access_logs_document_id_idx'),
   ('INDEX', 'document_access_logs', 'document_access_logs_user_id_idx'),
+  ('INDEX', 'referral_commissions', 'referral_commissions_referred_customer_id_idx'),
+  ('INDEX', 'referral_commissions', 'referral_commissions_referrer_customer_id_period_idx'),
+  ('INDEX', 'referral_commissions', 'referral_commissions_fd_account_id_idx'),
+  ('INDEX', 'referral_commissions', 'referral_commissions_status_idx'),
+  ('INDEX', 'referral_commissions', 'referral_commissions_credited_account_id_idx'),
+  ('INDEX', 'sales_performance', 'sales_performance_period_idx'),
+  ('INDEX', 'sales_performance', 'sales_performance_recorded_by_idx'),
+  ('INDEX', 'sales_customer_records', 'sales_customer_records_owner_employee_id_deleted_at_idx'),
+  ('INDEX', 'sales_customer_records', 'sales_customer_records_mobile_idx'),
+  ('INDEX', 'sales_customer_records', 'sales_customer_records_created_by_idx'),
+  ('INDEX', 'staff_fd_commissions', 'staff_fd_commissions_employee_id_period_idx'),
+  ('INDEX', 'staff_fd_commissions', 'staff_fd_commissions_fd_account_id_idx'),
+  ('INDEX', 'staff_fd_commissions', 'staff_fd_commissions_status_idx'),
+  ('INDEX', 'staff_fd_commissions', 'staff_fd_commissions_paid_by_idx'),
   ('UNIQUE', 'branches', 'branches_code_key'),
   ('UNIQUE', 'roles', 'roles_code_key'),
   ('UNIQUE', 'permissions', 'permissions_code_key'),
@@ -223,12 +247,14 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('UNIQUE', 'refresh_tokens', 'refresh_tokens_token_hash_key'),
   ('UNIQUE', 'refresh_tokens', 'refresh_tokens_replaced_by_id_key'),
   ('UNIQUE', 'password_reset_tokens', 'password_reset_tokens_token_hash_key'),
+  ('UNIQUE', 'mobile_otp_challenges', 'mobile_otp_challenges_challenge_uuid_key'),
   ('UNIQUE', 'employees', 'employees_user_id_key'),
   ('UNIQUE', 'employees', 'employees_employee_code_key'),
   ('UNIQUE', 'employee_profiles', 'employee_profiles_employee_id_key'),
   ('UNIQUE', 'employee_permissions', 'employee_permissions_employee_id_permission_id_key'),
   ('UNIQUE', 'customers', 'customers_customer_no_key'),
   ('UNIQUE', 'customers', 'customers_user_id_key'),
+  ('UNIQUE', 'customers', 'customers_referral_code_key'),
   ('UNIQUE', 'customer_kyc', 'customer_kyc_id_type_id_number_hash_key'),
   ('UNIQUE', 'customer_documents', 'customer_documents_storage_key_key'),
   ('UNIQUE', 'customer_family_members', 'customer_family_members_customer_id_related_customer_id_key'),
@@ -289,6 +315,10 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('UNIQUE', 'leads', 'leads_lead_no_key'),
   ('UNIQUE', 'service_requests', 'service_requests_request_no_key'),
   ('UNIQUE', 'notification_preferences', 'notification_preferences_user_id_channel_event_code_key'),
+  ('UNIQUE', 'referral_commissions', 'referral_commissions_dedupe_key_key'),
+  ('UNIQUE', 'referral_commissions', 'referral_commissions_transaction_id_key'),
+  ('UNIQUE', 'sales_performance', 'sales_performance_employee_id_period_key'),
+  ('UNIQUE', 'staff_fd_commissions', 'staff_fd_commissions_dedupe_key_key'),
   ('FK', 'role_permissions', 'role_permissions_role_id_fkey'),
   ('FK', 'role_permissions', 'role_permissions_permission_id_fkey'),
   ('FK', 'user_roles', 'user_roles_user_id_fkey'),
@@ -309,6 +339,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('FK', 'customers', 'customers_user_id_fkey'),
   ('FK', 'customers', 'customers_branch_id_fkey'),
   ('FK', 'customers', 'customers_created_by_fkey'),
+  ('FK', 'customers', 'customers_referred_by_customer_id_fkey'),
   ('FK', 'customer_addresses', 'customer_addresses_customer_id_fkey'),
   ('FK', 'customer_kyc', 'customer_kyc_customer_id_fkey'),
   ('FK', 'customer_documents', 'customer_documents_customer_id_fkey'),
@@ -324,6 +355,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('FK', 'account_applications', 'account_applications_approval_request_id_fkey'),
   ('FK', 'account_applications', 'account_applications_account_id_fkey'),
   ('FK', 'account_applications', 'account_applications_funding_account_id_fkey'),
+  ('FK', 'account_applications', 'account_applications_sourced_by_employee_id_fkey'),
   ('FK', 'accounts', 'accounts_account_type_id_fkey'),
   ('FK', 'accounts', 'accounts_customer_id_fkey'),
   ('FK', 'accounts', 'accounts_branch_id_fkey'),
@@ -355,6 +387,7 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('FK', 'fd_accounts', 'fd_accounts_scheme_id_fkey'),
   ('FK', 'fd_accounts', 'fd_accounts_payout_account_id_fkey'),
   ('FK', 'fd_accounts', 'fd_accounts_renewed_from_id_fkey'),
+  ('FK', 'fd_accounts', 'fd_accounts_sourced_by_employee_id_fkey'),
   ('FK', 'rd_accounts', 'rd_accounts_account_id_fkey'),
   ('FK', 'rd_accounts', 'rd_accounts_scheme_id_fkey'),
   ('FK', 'rd_installments', 'rd_installments_rd_account_id_fkey'),
@@ -409,6 +442,18 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('FK', 'audit_logs', 'audit_logs_actor_user_id_fkey'),
   ('FK', 'document_access_logs', 'document_access_logs_document_id_fkey'),
   ('FK', 'document_access_logs', 'document_access_logs_user_id_fkey'),
+  ('FK', 'referral_commissions', 'referral_commissions_referrer_customer_id_fkey'),
+  ('FK', 'referral_commissions', 'referral_commissions_referred_customer_id_fkey'),
+  ('FK', 'referral_commissions', 'referral_commissions_fd_account_id_fkey'),
+  ('FK', 'referral_commissions', 'referral_commissions_credited_account_id_fkey'),
+  ('FK', 'referral_commissions', 'referral_commissions_transaction_id_fkey'),
+  ('FK', 'sales_performance', 'sales_performance_employee_id_fkey'),
+  ('FK', 'sales_performance', 'sales_performance_recorded_by_fkey'),
+  ('FK', 'sales_customer_records', 'sales_customer_records_owner_employee_id_fkey'),
+  ('FK', 'sales_customer_records', 'sales_customer_records_created_by_fkey'),
+  ('FK', 'staff_fd_commissions', 'staff_fd_commissions_employee_id_fkey'),
+  ('FK', 'staff_fd_commissions', 'staff_fd_commissions_fd_account_id_fkey'),
+  ('FK', 'staff_fd_commissions', 'staff_fd_commissions_paid_by_fkey'),
   ('CHECK', 'journal_lines', 'chk_jl_one_side'),
   ('CHECK', 'journal_entries', 'chk_je_balanced'),
   ('CHECK', 'transactions', 'chk_txn_amount_positive'),
@@ -432,6 +477,10 @@ INSERT INTO sc_expected (kind, tbl, name) VALUES
   ('CHECK', 'employee_permissions', 'chk_ep_effect'),
   ('CHECK', 'users', 'chk_user_language'),
   ('CHECK', 'account_holders', 'chk_holder_type'),
+  ('CHECK', 'staff_fd_commissions', 'chk_sfc_amounts'),
+  ('CHECK', 'referral_commissions', 'chk_rc_amounts'),
+  ('CHECK', 'sales_performance', 'chk_sp_non_negative'),
+  ('CHECK', 'sales_customer_records', 'chk_scr_investment'),
   ('TRIGGER', '', 'trg_journal_entries_no_update'),
   ('TRIGGER', '', 'trg_journal_entries_no_delete'),
   ('TRIGGER', '', 'trg_journal_lines_no_update'),
@@ -506,6 +555,7 @@ INSERT INTO sc_orphans SELECT 'employee_activity_logs_employee_id_fkey', COUNT(*
 INSERT INTO sc_orphans SELECT 'customers_user_id_fkey', COUNT(*) FROM `customers` c LEFT JOIN `users` p ON p.`id` = c.`user_id` WHERE c.`user_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'customers_branch_id_fkey', COUNT(*) FROM `customers` c LEFT JOIN `branches` p ON p.`id` = c.`branch_id` WHERE c.`branch_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'customers_created_by_fkey', COUNT(*) FROM `customers` c LEFT JOIN `users` p ON p.`id` = c.`created_by` WHERE c.`created_by` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'customers_referred_by_customer_id_fkey', COUNT(*) FROM `customers` c LEFT JOIN `customers` p ON p.`id` = c.`referred_by_customer_id` WHERE c.`referred_by_customer_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'customer_addresses_customer_id_fkey', COUNT(*) FROM `customer_addresses` c LEFT JOIN `customers` p ON p.`id` = c.`customer_id` WHERE c.`customer_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'customer_kyc_customer_id_fkey', COUNT(*) FROM `customer_kyc` c LEFT JOIN `customers` p ON p.`id` = c.`customer_id` WHERE c.`customer_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'customer_documents_customer_id_fkey', COUNT(*) FROM `customer_documents` c LEFT JOIN `customers` p ON p.`id` = c.`customer_id` WHERE c.`customer_id` IS NOT NULL AND p.`id` IS NULL;
@@ -521,6 +571,7 @@ INSERT INTO sc_orphans SELECT 'account_applications_created_by_fkey', COUNT(*) F
 INSERT INTO sc_orphans SELECT 'account_applications_approval_request_id_fkey', COUNT(*) FROM `account_applications` c LEFT JOIN `approval_requests` p ON p.`id` = c.`approval_request_id` WHERE c.`approval_request_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'account_applications_account_id_fkey', COUNT(*) FROM `account_applications` c LEFT JOIN `accounts` p ON p.`id` = c.`account_id` WHERE c.`account_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'account_applications_funding_account_id_fkey', COUNT(*) FROM `account_applications` c LEFT JOIN `accounts` p ON p.`id` = c.`funding_account_id` WHERE c.`funding_account_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'account_applications_sourced_by_employee_id_fkey', COUNT(*) FROM `account_applications` c LEFT JOIN `employees` p ON p.`id` = c.`sourced_by_employee_id` WHERE c.`sourced_by_employee_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'accounts_account_type_id_fkey', COUNT(*) FROM `accounts` c LEFT JOIN `account_types` p ON p.`id` = c.`account_type_id` WHERE c.`account_type_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'accounts_customer_id_fkey', COUNT(*) FROM `accounts` c LEFT JOIN `customers` p ON p.`id` = c.`customer_id` WHERE c.`customer_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'accounts_branch_id_fkey', COUNT(*) FROM `accounts` c LEFT JOIN `branches` p ON p.`id` = c.`branch_id` WHERE c.`branch_id` IS NOT NULL AND p.`id` IS NULL;
@@ -552,6 +603,7 @@ INSERT INTO sc_orphans SELECT 'fd_accounts_account_id_fkey', COUNT(*) FROM `fd_a
 INSERT INTO sc_orphans SELECT 'fd_accounts_scheme_id_fkey', COUNT(*) FROM `fd_accounts` c LEFT JOIN `fd_schemes` p ON p.`id` = c.`scheme_id` WHERE c.`scheme_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'fd_accounts_payout_account_id_fkey', COUNT(*) FROM `fd_accounts` c LEFT JOIN `accounts` p ON p.`id` = c.`payout_account_id` WHERE c.`payout_account_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'fd_accounts_renewed_from_id_fkey', COUNT(*) FROM `fd_accounts` c LEFT JOIN `fd_accounts` p ON p.`id` = c.`renewed_from_id` WHERE c.`renewed_from_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'fd_accounts_sourced_by_employee_id_fkey', COUNT(*) FROM `fd_accounts` c LEFT JOIN `employees` p ON p.`id` = c.`sourced_by_employee_id` WHERE c.`sourced_by_employee_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'rd_accounts_account_id_fkey', COUNT(*) FROM `rd_accounts` c LEFT JOIN `accounts` p ON p.`id` = c.`account_id` WHERE c.`account_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'rd_accounts_scheme_id_fkey', COUNT(*) FROM `rd_accounts` c LEFT JOIN `rd_schemes` p ON p.`id` = c.`scheme_id` WHERE c.`scheme_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'rd_installments_rd_account_id_fkey', COUNT(*) FROM `rd_installments` c LEFT JOIN `rd_accounts` p ON p.`id` = c.`rd_account_id` WHERE c.`rd_account_id` IS NOT NULL AND p.`id` IS NULL;
@@ -606,6 +658,18 @@ INSERT INTO sc_orphans SELECT 'notification_delivery_logs_notification_id_fkey',
 INSERT INTO sc_orphans SELECT 'audit_logs_actor_user_id_fkey', COUNT(*) FROM `audit_logs` c LEFT JOIN `users` p ON p.`id` = c.`actor_user_id` WHERE c.`actor_user_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'document_access_logs_document_id_fkey', COUNT(*) FROM `document_access_logs` c LEFT JOIN `customer_documents` p ON p.`id` = c.`document_id` WHERE c.`document_id` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_orphans SELECT 'document_access_logs_user_id_fkey', COUNT(*) FROM `document_access_logs` c LEFT JOIN `users` p ON p.`id` = c.`user_id` WHERE c.`user_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'referral_commissions_referrer_customer_id_fkey', COUNT(*) FROM `referral_commissions` c LEFT JOIN `customers` p ON p.`id` = c.`referrer_customer_id` WHERE c.`referrer_customer_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'referral_commissions_referred_customer_id_fkey', COUNT(*) FROM `referral_commissions` c LEFT JOIN `customers` p ON p.`id` = c.`referred_customer_id` WHERE c.`referred_customer_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'referral_commissions_fd_account_id_fkey', COUNT(*) FROM `referral_commissions` c LEFT JOIN `fd_accounts` p ON p.`id` = c.`fd_account_id` WHERE c.`fd_account_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'referral_commissions_credited_account_id_fkey', COUNT(*) FROM `referral_commissions` c LEFT JOIN `accounts` p ON p.`id` = c.`credited_account_id` WHERE c.`credited_account_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'referral_commissions_transaction_id_fkey', COUNT(*) FROM `referral_commissions` c LEFT JOIN `transactions` p ON p.`id` = c.`transaction_id` WHERE c.`transaction_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'sales_performance_employee_id_fkey', COUNT(*) FROM `sales_performance` c LEFT JOIN `employees` p ON p.`id` = c.`employee_id` WHERE c.`employee_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'sales_performance_recorded_by_fkey', COUNT(*) FROM `sales_performance` c LEFT JOIN `users` p ON p.`id` = c.`recorded_by` WHERE c.`recorded_by` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'sales_customer_records_owner_employee_id_fkey', COUNT(*) FROM `sales_customer_records` c LEFT JOIN `employees` p ON p.`id` = c.`owner_employee_id` WHERE c.`owner_employee_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'sales_customer_records_created_by_fkey', COUNT(*) FROM `sales_customer_records` c LEFT JOIN `users` p ON p.`id` = c.`created_by` WHERE c.`created_by` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'staff_fd_commissions_employee_id_fkey', COUNT(*) FROM `staff_fd_commissions` c LEFT JOIN `employees` p ON p.`id` = c.`employee_id` WHERE c.`employee_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'staff_fd_commissions_fd_account_id_fkey', COUNT(*) FROM `staff_fd_commissions` c LEFT JOIN `fd_accounts` p ON p.`id` = c.`fd_account_id` WHERE c.`fd_account_id` IS NOT NULL AND p.`id` IS NULL;
+INSERT INTO sc_orphans SELECT 'staff_fd_commissions_paid_by_fkey', COUNT(*) FROM `staff_fd_commissions` c LEFT JOIN `users` p ON p.`id` = c.`paid_by` WHERE c.`paid_by` IS NOT NULL AND p.`id` IS NULL;
 INSERT INTO sc_verify_results (check_name, result, detail)
 SELECT 'Foreign keys valid: no orphan rows', IF(SUM(orphans) = 0, 'PASS', 'FAIL'),
        CONCAT(COUNT(*), ' relationships checked', IF(SUM(orphans) = 0, '', CONCAT('; orphans in ', LEFT(GROUP_CONCAT(IF(orphans > 0, CONCAT(fk, '=', orphans), NULL)), 400))))

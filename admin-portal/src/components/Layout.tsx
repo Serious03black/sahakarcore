@@ -47,7 +47,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/leads', label: 'nav.leads', icon: Target, any: ['leads.read'] },
       { to: '/service-requests', label: 'nav.serviceRequests', icon: MessageSquare, any: ['service_requests.read'] },
-      { to: '/referrals', label: 'nav.referrals', icon: Gift, any: ['referrals.read'] },
+      { to: '/referrals', label: 'nav.referrals', icon: Gift, any: ['referrals.read', 'staff_commissions.read'] },
     ],
   },
   {

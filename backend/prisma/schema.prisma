@@ -418,6 +418,7 @@ model users {
   document_access_logs     document_access_logs[]
   sales_figures_recorded   sales_performance[]        @relation("sales_performance_recorder")
   sales_records_created    sales_customer_records[]   @relation("sales_record_creator")
+  staff_commissions_paid   staff_fd_commissions[]     @relation("staff_commission_paid_by")
 
   @@index([mobile])
   @@index([email])
@@ -493,6 +494,22 @@ model password_reset_tokens {
   @@index([user_id, purpose])
 }
 
+model mobile_otp_challenges {
+  id             Int       @id @default(autoincrement())
+  challenge_uuid String    @unique @db.Char(36)
+  mobile         String    @db.VarChar(15)
+  purpose        String    @db.VarChar(30)
+  code_hash      String    @db.Char(64)
+  attempts       Int       @default(0)
+  expires_at     DateTime  @db.DateTime(3)
+  verified_at    DateTime? @db.DateTime(3)
+  completed_at   DateTime? @db.DateTime(3)
+  created_at     DateTime  @default(now()) @db.DateTime(3)
+
+  @@index([mobile, purpose])
+  @@index([expires_at])
+}
+
 // ---------------------------------------------------------------------
 // EMPLOYEES
 // ---------------------------------------------------------------------
@@ -507,6 +524,7 @@ model employees {
   reports_to_id          Int?
   status                 EmployeeStatus               @default(ACTIVE)
   joined_on              DateTime?                    @db.Date
+  staff_password_enc     String?                      @db.Text
   created_by             Int?
   created_at             DateTime                     @default(now()) @db.DateTime(3)
   updated_at             DateTime                     @updatedAt @db.DateTime(3)
@@ -523,6 +541,9 @@ model employees {
   leads                  leads[]
   sales_figures          sales_performance[]          @relation("sales_performance_employee")
   sales_customer_records sales_customer_records[]     @relation("sales_record_owner")
+  sourced_applications   account_applications[]       @relation("application_sourced_by")
+  sourced_fds            fd_accounts[]                @relation("fd_sourced_by")
+  fd_commissions         staff_fd_commissions[]
 
   @@index([branch_id])
   @@index([reports_to_id])
@@ -769,6 +790,7 @@ model account_applications {
   // CASH | SAVINGS_TRANSFER | NONE
   funding_source      String             @default("NONE") @db.VarChar(20)
   funding_account_id  Int?
+  sourced_by_employee_id Int?
   status              ApplicationStatus  @default(DRAFT)
   fulfilment_status   FulfilmentStatus   @default(NOT_REQUIRED)
   fulfilment_error    String?            @db.VarChar(500)
@@ -785,6 +807,7 @@ model account_applications {
   approval_request    approval_requests? @relation(fields: [approval_request_id], references: [id], onDelete: SetNull)
   account             accounts?          @relation("application_account", fields: [account_id], references: [id], onDelete: SetNull)
   funding_account     accounts?          @relation("application_funding_account", fields: [funding_account_id], references: [id], onDelete: SetNull)
+  sourced_by          employees?         @relation("application_sourced_by", fields: [sourced_by_employee_id], references: [id], onDelete: SetNull)
   nominees            nominees[]
 
   @@index([customer_id])
@@ -792,6 +815,7 @@ model account_applications {
   @@index([status])
   @@index([created_by])
   @@index([funding_account_id])
+  @@index([sourced_by_employee_id])
 }
 
 // Status history for both account and loan applications.
@@ -1234,18 +1258,22 @@ model fd_accounts {
   status            DepositStatus @default(PENDING_FUNDING)
   closed_on         DateTime?     @db.Date
   interest_paid     Decimal?      @db.Decimal(18, 2)
-  closure_amount    Decimal?      @db.Decimal(18, 2)
-  renewed_from_id   Int?          @unique
-  account           accounts      @relation("fd_account", fields: [account_id], references: [id], onDelete: Restrict)
-  scheme            fd_schemes    @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
-  payout_account    accounts?     @relation("fd_payout_account", fields: [payout_account_id], references: [id], onDelete: Restrict)
-  renewed_from      fd_accounts?           @relation("fd_renewal", fields: [renewed_from_id], references: [id], onDelete: Restrict)
-  renewed_to        fd_accounts?           @relation("fd_renewal")
-  referral_commissions referral_commissions[]
+  closure_amount         Decimal?      @db.Decimal(18, 2)
+  renewed_from_id        Int?          @unique
+  sourced_by_employee_id Int?
+  account                accounts      @relation("fd_account", fields: [account_id], references: [id], onDelete: Restrict)
+  scheme                 fd_schemes    @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
+  payout_account         accounts?     @relation("fd_payout_account", fields: [payout_account_id], references: [id], onDelete: Restrict)
+  renewed_from           fd_accounts?           @relation("fd_renewal", fields: [renewed_from_id], references: [id], onDelete: Restrict)
+  renewed_to             fd_accounts?           @relation("fd_renewal")
+  sourced_by             employees?             @relation("fd_sourced_by", fields: [sourced_by_employee_id], references: [id], onDelete: SetNull)
+  referral_commissions   referral_commissions[]
+  staff_commissions      staff_fd_commissions[]
 
   @@index([scheme_id])
   @@index([status, maturity_date])
   @@index([payout_account_id])
+  @@index([sourced_by_employee_id])
 }
 
 // ---------------------------------------------------------------------
@@ -2035,4 +2063,37 @@ model sales_customer_records {
   @@index([owner_employee_id, deleted_at])
   @@index([mobile])
   @@index([created_by])
+}
+
+enum StaffCommissionStatus {
+  ACCRUED
+  PAID
+}
+
+/// Yearly FD sourcing commission earned by Telecaller, Sales, Cashier or Management staff.
+/// Deduplicated by FD:<fd_account_id>:Y<year> so re-runs never double-count.
+model staff_fd_commissions {
+  id            Int                   @id @default(autoincrement())
+  employee_id   Int
+  role_code     String                @db.VarChar(40)
+  fd_account_id Int
+  fd_year       Int
+  dedupe_key    String                @unique @db.VarChar(60)
+  period        String                @db.Char(7)
+  principal     Decimal               @db.Decimal(18, 2)
+  rate_percent  Decimal               @db.Decimal(7, 4)
+  amount        Decimal               @db.Decimal(18, 2)
+  status        StaffCommissionStatus @default(ACCRUED)
+  paid_by       Int?
+  paid_at       DateTime?             @db.DateTime(3)
+  payment_note  String?               @db.VarChar(255)
+  created_at    DateTime              @default(now()) @db.DateTime(3)
+  employee      employees             @relation(fields: [employee_id], references: [id], onDelete: Restrict)
+  fd_account    fd_accounts           @relation(fields: [fd_account_id], references: [id], onDelete: Restrict)
+  payer         users?                @relation("staff_commission_paid_by", fields: [paid_by], references: [id], onDelete: SetNull)
+
+  @@index([employee_id, period])
+  @@index([fd_account_id])
+  @@index([status])
+  @@index([paid_by])
 }

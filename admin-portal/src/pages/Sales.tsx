@@ -157,7 +157,7 @@ export function SalesTeamPage() {
           {team.isLoading ? <Spinner /> : team.error ? <ErrorBox error={team.error} /> : (
             <DataTable rows={team.data?.members ?? []} empty={t('sales.noMembers')} cols={[
               { key: 'c', header: t('c.code'), render: (m) => <span className="font-mono text-xs">{m.employee_code}</span> },
-              { key: 'n', header: t('c.name'), render: (m) => <div><div className="font-medium">{m.full_name}</div><div className="text-xs text-slate-500">{m.user.username}</div></div> },
+              { key: 'n', header: t('c.name'), render: (m) => <div><div className="font-medium">{m.full_name}</div><div className="text-xs text-slate-500">{m.user.username}{m.roles?.[0] ? ` · ${t(`role.${m.roles[0]}`)}` : ''}</div></div> },
               { key: 'm', header: t('c.mobile'), render: (m) => m.user.mobile ?? '—' },
               { key: 's', header: t('c.status'), render: (m) => <StatusBadge status={m.status} /> },
               { key: 'l', header: t('cust.lastLogin'), render: (m) => (m.user.last_login_at ? dateTime(m.user.last_login_at) : m.user.must_change_password ? t('sales.firstLoginPending') : '—') },
@@ -228,8 +228,9 @@ function MemberForm({ member, onClose, onCreated }: { member?: any; onClose: () 
   const [v, setV] = useState({
     fullName: member?.full_name ?? '', username: member?.user.username ?? '', mobile: member?.user.mobile ?? '', email: member?.user.email ?? '',
     designation: member?.designation ?? '', joinedOn: todayIso(),
+    roleCode: member?.roles?.[0] ?? member?.user?.user_roles?.[0]?.role?.code ?? 'SALES_EXECUTIVE',
   });
-  const s = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
+  const s = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
   const m = useAction(
     () => member
       ? api.patch(`/sales/team/members/${member.id}`, { fullName: v.fullName, mobile: v.mobile, email: v.email, designation: v.designation })
@@ -245,7 +246,15 @@ function MemberForm({ member, onClose, onCreated }: { member?: any; onClose: () 
         <Field label={t('sales.username')} required hint={member ? undefined : t('sales.usernameHint')}><Input value={v.username} onChange={s('username')} disabled={!!member} autoComplete="off" /></Field>
         <Field label={t('c.mobile')} required><Input value={v.mobile} onChange={s('mobile')} maxLength={10} inputMode="numeric" /></Field>
         <Field label={t('c.email')}><Input type="email" value={v.email} onChange={s('email')} /></Field>
-        <Field label={t('sales.designation')}><Input value={v.designation} onChange={s('designation')} placeholder={t('role.SALES_EXECUTIVE')} /></Field>
+        {!member && (
+          <Field label={t('sales.memberRole')} required>
+            <Select value={v.roleCode} onChange={s('roleCode')}>
+              <option value="SALES_EXECUTIVE">{t('role.SALES_EXECUTIVE')}</option>
+              <option value="TELECALLER">{t('role.TELECALLER')}</option>
+            </Select>
+          </Field>
+        )}
+        <Field label={t('sales.designation')}><Input value={v.designation} onChange={s('designation')} placeholder={t(`role.${v.roleCode}`)} /></Field>
         {!member && <Field label={t('sales.joinedOn')}><Input type="date" value={v.joinedOn} max={todayIso()} onChange={s('joinedOn')} /></Field>}
       </div>
       {m.error ? <div className="mt-3"><ErrorBox error={m.error} /></div> : null}

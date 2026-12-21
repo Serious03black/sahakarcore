@@ -8,7 +8,7 @@ import { useAction, useFilters, useGet, useList } from '@/lib/hooks';
 import { date, dateTime, inr, isMoney, pct } from '@/lib/format';
 import { Button, Card, ErrorBox, Field, Input, KV, Modal, Notice, PageHeader, Select, Spinner, Stat, StatusBadge, Tabs, Textarea } from '@/components/ui';
 import { DataTable, FilterBar, SearchBox } from '@/components/DataTable';
-import { ApprovalTimeline, BackLink, CustomerAccountSelect, CustomerPicker, ModeSelect, MoneyField, ReceiptModal, StatusHistory, type CustomerLite } from '@/components/domain';
+import { ApprovalTimeline, BackLink, CommentModal, CustomerAccountSelect, CustomerPicker, ModeSelect, MoneyField, ReceiptModal, StatusHistory, type CustomerLite } from '@/components/domain';
 
 const LA_STATUSES = ['DRAFT', 'SUBMITTED', 'UNDER_VERIFICATION', 'VERIFIED', 'CEO_PENDING', 'SANCTIONED', 'DISBURSED', 'REJECTED', 'RETURNED_FOR_CORRECTION', 'CANCELLED'];
 
@@ -205,17 +205,21 @@ export function EmiCalculator({ open, onClose }: { open: boolean; onClose: () =>
 export function LoanApplicationDetailPage() {
   const { id } = useParams();
   const { t, tn } = useI18n();
-  const { can } = useAuth();
+  const { can, me } = useAuth();
   const q = useGet<any>(`/loans/applications/${id}`);
   const [terms, setTerms] = useState(false);
   const [disb, setDisb] = useState(false);
   const [addG, setAddG] = useState(false);
+  const [cancel, setCancel] = useState(false);
   const submit = useAction(() => api.post(`/loans/applications/${id}/submit`), { success: t('app.submitted') });
+  const cancelM = useAction(() => api.post(`/loans/applications/${id}/cancel`), { success: t('c.saved'), onDone: () => setCancel(false), silentError: true });
   const verifyG = useAction((x: { gid: number; status: string }) => api.post(`/loans/guarantors/${x.gid}/verify`, { status: x.status }), { success: t('c.saved') });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   const x = q.data;
   const editable = ['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(x.status);
+  const makerPendingCancel = ['UNDER_VERIFICATION', 'VERIFIED', 'CEO_PENDING'].includes(x.status) && x.created_by === me?.id;
+  const canCancel = (editable && can('applications.cancel')) || makerPendingCancel;
   return (
     <div>
       <BackLink to="/loan-applications" />
@@ -224,6 +228,7 @@ export function LoanApplicationDetailPage() {
         subtitle={`${tn(x.scheme)} · ${x.channel} · ${dateTime(x.created_at)}`}
         actions={<>
           {editable && can('loans.create') && <Button loading={submit.isPending} onClick={() => submit.mutate()}>{x.status === 'DRAFT' ? t('c.submit') : t('app.resubmit')}</Button>}
+          {canCancel && <Button variant="danger" onClick={() => setCancel(true)}>{t('c.cancel')}</Button>}
           {x.status === 'UNDER_VERIFICATION' && can('loans.verify') && <Button variant="secondary" onClick={() => setTerms(true)}>{t('loan.sanctionTerms')}</Button>}
           {x.status === 'SANCTIONED' && can('loans.disburse') && <Button onClick={() => setDisb(true)}>{t('loan.disburse')}</Button>}
           {x.loan && <Link to={`/loans/${x.loan.id}`}><Button variant="secondary">{t('loan.viewLoan')}</Button></Link>}
@@ -276,6 +281,9 @@ export function LoanApplicationDetailPage() {
       <SanctionTerms open={terms} onClose={() => setTerms(false)} app={x} />
       <Disburse open={disb} onClose={() => setDisb(false)} app={x} />
       <AddGuarantor open={addG} onClose={() => setAddG(false)} appId={x.id} />
+      <CommentModal open={cancel} title={t('app.cancelTitle')} variant="danger" onClose={() => setCancel(false)} busy={cancelM.isPending} error={cancelM.error} onSubmit={() => cancelM.mutate()}>
+        <p className="text-sm">{t('app.cancelConfirm')}</p>
+      </CommentModal>
     </div>
   );
 }

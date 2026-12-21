@@ -7,12 +7,13 @@ import { validate } from '../../middleware/common';
 import { ah, dateString, idParam, ok, paged, pageArgs, paginationQuery, orderBy } from '../../shared/http';
 import { badRequest, conflict, forbidden, notFound } from '../../shared/errors';
 import { nextValue } from '../../shared/sequences';
+import { encryptString } from '../../shared/crypto';
 import { dateOnly, todayStr } from '../../shared/dates';
 import { generateTempPassword, hashPassword, revokeAllSessions } from '../auth/auth.service';
 import { auditReq } from '../audit/audit.service';
 import { currentPeriod } from '../referrals/referrals.service';
 import {
-  LEADER_ROLE, MEMBER_ROLE, assertNotFuturePeriod, canOversee, getTeamMember, isLeader, leaderboard, resolveLeaderFor, teamMemberIds, teamWhere,
+  LEADER_ROLE, MEMBER_ROLES, assertNotFuturePeriod, canOversee, getTeamMember, isLeader, leaderboard, resolveLeaderFor, teamMemberIds, teamWhere,
 } from './sales.service';
 
 /**
@@ -31,7 +32,7 @@ const amountOrZero = z
   .string({ invalid_type_error: 'AMOUNT_MUST_BE_DECIMAL_STRING' })
   .trim()
   .regex(/^\d{1,16}(\.\d{1,2})?$/, 'INVALID_AMOUNT');
-const optText = (max: number) => z.string().trim().max(max).optional().or(z.literal('').transform(() => undefined));
+const optText = (max: number) => z.string().trim().max(max).transform((v) => (v === '' ? undefined : v)).optional();
 const auth = (req: Request) => req.auth as AuthContext;
 
 // ------------------------------------------------------------------ team members
@@ -45,7 +46,7 @@ const memberSelect = {
   joined_on: true,
   created_at: true,
   branch: { select: { id: true, code: true, name: true } },
-  user: { select: { id: true, username: true, email: true, mobile: true, status: true, last_login_at: true, must_change_password: true } },
+  user: { select: { id: true, username: true, email: true, mobile: true, status: true, last_login_at: true, must_change_password: true, user_roles: { select: { role: { select: { code: true } } } } } },
 } satisfies Prisma.employeesSelect;
 
 salesRouter.get(
@@ -83,6 +84,7 @@ salesRouter.get(
       canManage: isLeader(auth(req)) && leaderId === auth(req).employeeId,
       members: members.map(({ sales_figures, ...m }) => ({
         ...m,
+        roles: m.user.user_roles.map((r) => r.role.code),
         currentMonth: { customersAcquired: sales_figures[0]?.customers_acquired ?? 0, salesAmount: (sales_figures[0]?.sales_amount ?? 0).toString() },
       })),
     });
@@ -96,9 +98,10 @@ const memberBody = z.object({
   mobile: z.string().trim().regex(/^\d{10}$/, 'INVALID_MOBILE'),
   designation: optText(80),
   joinedOn: dateString.optional(),
+  roleCode: z.enum(MEMBER_ROLES).default('SALES_EXECUTIVE'),
 });
 
-/** Leader creates a sales executive login on their own team, in their own branch. */
+/** Leader creates a sales executive or telecaller login on their own team, in their own branch. */
 salesRouter.post(
   '/team/members',
   requirePermission('sales_team.manage'),
@@ -109,7 +112,7 @@ salesRouter.post(
     const b = req.body as z.infer<typeof memberBody>;
     const username = b.username.toLowerCase();
     if (await prisma.users.findUnique({ where: { username } })) throw conflict('USERNAME_TAKEN', 'This username is already in use');
-    const role = await prisma.roles.findUniqueOrThrow({ where: { code: MEMBER_ROLE } });
+    const role = await prisma.roles.findUniqueOrThrow({ where: { code: b.roleCode } });
     const leader = await prisma.employees.findUniqueOrThrow({ where: { id: a.employeeId! }, select: { branch_id: true } });
     const tempPassword = generateTempPassword();
     const passwordHash = await hashPassword(tempPassword);
@@ -131,23 +134,24 @@ salesRouter.post(
           user_id: user.id,
           employee_code: code,
           full_name: b.fullName,
-          designation: b.designation ?? 'Sales Executive',
+          designation: b.designation ?? (b.roleCode === 'TELECALLER' ? 'Telecaller' : 'Sales Executive'),
           branch_id: leader.branch_id,
           reports_to_id: a.employeeId!,
           joined_on: dateOnly(b.joinedOn ?? todayStr()),
+          staff_password_enc: encryptString(tempPassword),
           created_by: a.userId,
           profile: { create: {} },
         },
         select: memberSelect,
       });
     });
-    await auditReq(req, 'SALES_MEMBER_CREATED', 'EMPLOYEE', emp.id, { username, role: MEMBER_ROLE, reportsTo: a.employeeId });
+    await auditReq(req, 'SALES_MEMBER_CREATED', 'EMPLOYEE', emp.id, { username, role: b.roleCode, reportsTo: a.employeeId });
     // Shown once; the employee must change it at first login.
     ok(res, { employee: emp, temporaryPassword: tempPassword }, 201);
   }),
 );
 
-const memberUpdate = memberBody.omit({ username: true, joinedOn: true }).partial();
+const memberUpdate = memberBody.omit({ username: true, joinedOn: true, roleCode: true }).partial();
 
 salesRouter.patch(
   '/team/members/:id',
@@ -198,10 +202,17 @@ salesRouter.post(
     if (!isLeader(a)) throw forbidden('TEAM_LEADERS_ONLY');
     const m = await getTeamMember(a.employeeId!, Number(req.params.id));
     const tempPassword = generateTempPassword();
-    await prisma.users.update({
-      where: { id: m.user_id },
-      data: { password_hash: await hashPassword(tempPassword), must_change_password: true, failed_login_count: 0, locked_until: null },
-    });
+    const passwordHash = await hashPassword(tempPassword);
+    await prisma.$transaction([
+      prisma.users.update({
+        where: { id: m.user_id },
+        data: { password_hash: passwordHash, must_change_password: true, failed_login_count: 0, locked_until: null },
+      }),
+      prisma.employees.update({
+        where: { id: m.id },
+        data: { staff_password_enc: encryptString(tempPassword) },
+      }),
+    ]);
     await revokeAllSessions(m.user_id, 'PASSWORD_RESET_BY_TEAM_LEADER');
     await auditReq(req, 'SALES_MEMBER_PASSWORD_RESET', 'EMPLOYEE', m.id);
     ok(res, { temporaryPassword: tempPassword });

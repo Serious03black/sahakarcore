@@ -133,6 +133,7 @@ export async function fulfilAccountApplication(applicationId: number, ctx: Actio
           tenure_months: app.tenure_months!,
           payout_account_id: params.payoutAccountId ?? app.funding_account_id ?? null,
           auto_renew: !!params.autoRenew,
+          sourced_by_employee_id: app.sourced_by_employee_id,
           status: 'PENDING_FUNDING',
         },
       });

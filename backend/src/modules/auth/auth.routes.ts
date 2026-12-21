@@ -7,7 +7,7 @@ import { authLimiter, csrfProtect, validate } from '../../middleware/common';
 import { ah, ok } from '../../shared/http';
 import { randomToken } from '../../shared/crypto';
 import { notFound } from '../../shared/errors';
-import { auditReq, audit } from '../audit/audit.service';
+import { auditReq, audit, logEmployeeActivity } from '../audit/audit.service';
 import * as svc from './auth.service';
 
 export const authRouter = Router();
@@ -33,17 +33,26 @@ const audienceOf = (v: unknown): svc.Audience => (v === 'customer' ? 'customer' 
 const loginBody = z.object({ username: z.string().trim().min(1).max(60), password: z.string().min(1).max(128) });
 
 async function handleLogin(req: Request, res: Response, aud: svc.Audience) {
+  const typ = aud === 'admin' ? 'EMPLOYEE' : 'CUSTOMER';
   try {
     const result = await svc.login(aud, req.body.username, req.body.password, client(req));
-    if ('mfaRequired' in result && result.mfaRequired) return ok(res, { mfaRequired: true, mfaToken: result.mfaToken });
+    const user = await prisma.users.findFirst({
+      where: { username: req.body.username, user_type: typ, deleted_at: null },
+      include: { employee: { select: { id: true } }, user_roles: { select: { role: { select: { code: true } } } } },
+    });
+    const actorRole = user?.user_roles.map((r) => r.role.code).join(',') || undefined;
+    if ('mfaRequired' in result && result.mfaRequired) {
+      await audit({ actorUserId: user?.id, actorRole, action: 'AUTH_MFA_CHALLENGE', entityType: 'USER', entityId: user?.id, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+      await logEmployeeActivity({ employeeId: user?.employee?.id, activity: 'AUTH_MFA_CHALLENGE', entityType: 'USER', entityId: user?.id, ip: req.ctx.ip });
+      return ok(res, { mfaRequired: true, mfaToken: result.mfaToken });
+    }
     if ('otpRequired' in result && result.otpRequired) {
-      const user = await prisma.users.findFirst({ where: { username: req.body.username, user_type: 'CUSTOMER', deleted_at: null } });
-      await audit({ actorUserId: user?.id, action: 'AUTH_LOGIN_OTP_SENT', entityType: 'USER', entityId: user?.id, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+      await audit({ actorUserId: user?.id, actorRole, action: 'AUTH_LOGIN_OTP_SENT', entityType: 'USER', entityId: user?.id, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
       return ok(res, { otpRequired: true, otpToken: result.otpToken, maskedMobile: result.maskedMobile, maskedEmail: result.maskedEmail });
     }
     setAuthCookies(res, aud, result.refreshToken);
-    const user = await prisma.users.findUniqueOrThrow({ where: { username: req.body.username } });
-    await audit({ actorUserId: user.id, action: 'AUTH_LOGIN', entityType: 'USER', entityId: user.id, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+    await audit({ actorUserId: user?.id, actorRole, action: 'AUTH_LOGIN', entityType: 'USER', entityId: user?.id, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+    await logEmployeeActivity({ employeeId: user?.employee?.id, activity: 'AUTH_LOGIN', entityType: 'USER', entityId: user?.id, ip: req.ctx.ip });
     return ok(res, {
       accessToken: result.accessToken,
       mfaRequired: false,
@@ -51,7 +60,11 @@ async function handleLogin(req: Request, res: Response, aud: svc.Audience) {
       mustChangePassword: result.mustChangePassword,
     });
   } catch (e: any) {
-    await audit({ action: 'AUTH_LOGIN_FAILED', entityType: 'USER', details: { username: req.body.username, audience: aud, reason: e?.code }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+    const target = aud === 'admin'
+      ? await prisma.users.findFirst({ where: { username: req.body.username, user_type: 'EMPLOYEE', deleted_at: null }, include: { employee: { select: { id: true } } } })
+      : null;
+    await audit({ actorUserId: target?.id, action: 'AUTH_LOGIN_FAILED', entityType: 'USER', entityId: target?.id, details: { username: req.body.username, audience: aud, reason: e?.code }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+    await logEmployeeActivity({ employeeId: target?.employee?.id, activity: 'AUTH_LOGIN_FAILED', entityType: 'USER', entityId: target?.id, ip: req.ctx.ip });
     throw e;
   }
 }
@@ -88,9 +101,18 @@ authRouter.post(
   authLimiter,
   validate(z.object({ mfaToken: z.string().min(10), code: z.string().regex(/^\d{6}$/) })),
   ah(async (req, res) => {
-    const result = await svc.verifyMfaLogin(req.body.mfaToken, req.body.code, client(req));
-    setAuthCookies(res, 'admin', result.refreshToken);
-    ok(res, { accessToken: result.accessToken, mfaRequired: false, mfaEnrollmentRequired: false, mustChangePassword: result.mustChangePassword });
+    try {
+      const result = await svc.verifyMfaLogin(req.body.mfaToken, req.body.code, client(req));
+      const user = await prisma.users.findUnique({ where: { id: result.userId }, include: { employee: { select: { id: true } }, user_roles: { select: { role: { select: { code: true } } } } } });
+      const actorRole = user?.user_roles.map((r) => r.role.code).join(',') || undefined;
+      setAuthCookies(res, 'admin', result.refreshToken);
+      await audit({ actorUserId: result.userId, actorRole, action: 'AUTH_MFA_LOGIN', entityType: 'USER', entityId: result.userId, details: { audience: 'admin', mfaVerified: true }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+      await logEmployeeActivity({ employeeId: user?.employee?.id, activity: 'AUTH_MFA_LOGIN', entityType: 'USER', entityId: result.userId, ip: req.ctx.ip });
+      ok(res, { accessToken: result.accessToken, mfaRequired: false, mfaEnrollmentRequired: false, mustChangePassword: result.mustChangePassword });
+    } catch (e: any) {
+      await audit({ action: 'AUTH_MFA_FAILED', entityType: 'USER', details: { audience: 'admin', reason: e?.code }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+      throw e;
+    }
   }),
 );
 
@@ -112,8 +134,13 @@ authRouter.post(
   validate(z.object({ audience: z.enum(['admin', 'customer']) })),
   ah(async (req, res) => {
     const aud = audienceOf(req.body.audience);
-    await svc.logoutByRefresh(req.cookies?.[cookieName(aud)]);
+    const ended = await svc.logoutByRefresh(req.cookies?.[cookieName(aud)]);
     res.clearCookie(cookieName(aud), { path: COOKIE_PATH });
+    if (ended) {
+      const user = await prisma.users.findUnique({ where: { id: ended.userId }, include: { employee: { select: { id: true } } } });
+      await audit({ actorUserId: ended.userId, action: 'AUTH_LOGOUT', entityType: 'LOGIN_SESSION', entityId: ended.sessionId, details: { audience: aud }, ip: req.ctx.ip, userAgent: req.ctx.userAgent, requestId: req.ctx.requestId });
+      await logEmployeeActivity({ employeeId: user?.employee?.id, activity: 'AUTH_LOGOUT', entityType: 'LOGIN_SESSION', entityId: ended.sessionId, ip: req.ctx.ip });
+    }
     ok(res, { loggedOut: true });
   }),
 );
@@ -173,6 +200,7 @@ authRouter.delete(
     const s = await prisma.login_sessions.findFirst({ where: { id: Number(req.params.id), user_id: req.auth!.userId } });
     if (!s) throw notFound();
     await svc.revokeSession(s.id, 'USER_REVOKED');
+    await auditReq(req, 'AUTH_SESSION_REVOKED', 'LOGIN_SESSION', s.id);
     ok(res, { revoked: true });
   }),
 );

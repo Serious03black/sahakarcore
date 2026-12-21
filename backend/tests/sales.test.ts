@@ -104,8 +104,8 @@ describe('monthly sales figures and leaderboard', () => {
     expect((await put(leader, members[2].id, 7, '50000')).status).toBe(200);
     expect(await prisma.audit_logs.count({ where: { action: 'SALES_FIGURES_UPDATED', entity_id: String(members[2].id) } })).toBe(1);
 
-    expect((await put(leader, members[0].id, 1, 1000.5)).status).toBe(400); // JSON number
-    expect((await put(leader, members[0].id, -1, '10.00')).status).toBe(400);
+    expect((await put(leader, members[0].id, 1, 1000.5)).status).toBe(422); // JSON number
+    expect((await put(leader, members[0].id, -1, '10.00')).status).toBe(422);
     const [y, mo] = p.split('-').map(Number);
     const next = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
     expect((await put(leader, members[0].id, 1, '10.00', next)).body.error.code).toBe('PERIOD_IN_FUTURE');
@@ -155,7 +155,7 @@ describe('sales customer records', () => {
     const id = created.body.data.id as number;
     expect(created.body.data.owner_employee_id).toBe(members[0].id);
     expect((await as(a).post('/api/v1/sales/customers', body)).body.error.code).toBe('DUPLICATE_RECORD');
-    expect((await as(a).post('/api/v1/sales/customers', { ...body, mobile: mobile(), investmentAmount: 25000 })).status).toBe(400);
+    expect((await as(a).post('/api/v1/sales/customers', { ...body, mobile: mobile(), investmentAmount: 25000 })).status).toBe(422);
     // an executive cannot file records under someone else
     expect((await as(a).post('/api/v1/sales/customers', { ...body, mobile: mobile(), ownerEmployeeId: members[1].id })).status).toBe(403);
 

@@ -382,7 +382,7 @@ function DocsTab({ customer }: { customer: any }) {
     fd.append('file', file!);
     return api.upload(`/customers/${customer.id}/documents`, fd);
   }, { success: t('doc.uploaded'), onDone: () => setFile(null) });
-  const delM = useAction((_c: string) => api.del(`/documents/${del}`), { success: t('c.saved'), onDone: () => setDel(null), silentError: true });
+  const delM = useAction(() => api.del(`/documents/${del}`), { success: t('c.saved'), onDone: () => setDel(null), silentError: true });
   const toast = useToast();
   return (
     <div className="space-y-5">
@@ -416,7 +416,7 @@ function DocsTab({ customer }: { customer: any }) {
           </div>
         </Card>
       )}
-      <CommentModal open={del !== null} title={t('doc.delete')} variant="danger" label={t('c.remarks')} onClose={() => setDel(null)} busy={delM.isPending} error={delM.error} onSubmit={(c) => delM.mutate(c)} />
+      <CommentModal open={del !== null} title={t('doc.delete')} variant="danger" label={t('c.remarks')} onClose={() => setDel(null)} busy={delM.isPending} error={delM.error} onSubmit={() => delM.mutate()} />
     </div>
   );
 }

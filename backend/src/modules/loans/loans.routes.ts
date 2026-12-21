@@ -66,6 +66,12 @@ loansRouter.post('/applications/:id/submit', requirePermission('loans.create'), 
   ok(res, await svc.loanApplicationDetail(Number(req.params.id)));
 }));
 
+loansRouter.post('/applications/:id/cancel', requireAnyPermission('loans.create', 'applications.cancel'), validate(idParam, 'params'), ah(async (req, res) => {
+  await svc.cancelLoanApplication(Number(req.params.id), req.auth!.userId);
+  await auditReq(req, 'LOAN_APPLICATION_CANCELLED', 'LOAN_APPLICATION', req.params.id);
+  ok(res, await svc.loanApplicationDetail(Number(req.params.id)));
+}));
+
 loansRouter.post(
   '/applications/:id/guarantors',
   requirePermission('loans.create'),

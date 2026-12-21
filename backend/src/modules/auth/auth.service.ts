@@ -202,7 +202,7 @@ export async function verifyMfaLogin(mfaToken: string, code: string, client: Cli
     throw unauthorized('MFA_CODE_INVALID');
   }
   const tokens = await createSession(user.id, user.user_type, payload.aud, true, client);
-  return { mfaRequired: false as const, mfaEnrollmentRequired: false, mustChangePassword: user.must_change_password, ...tokens };
+  return { userId: user.id, mfaRequired: false as const, mfaEnrollmentRequired: false, mustChangePassword: user.must_change_password, ...tokens };
 }
 
 /** Starts MFA enrolment: stores an encrypted pending secret and returns it once for the authenticator app. */
@@ -264,9 +264,11 @@ export async function revokeAllSessions(userId: number, reason: string, exceptSe
 }
 
 export async function logoutByRefresh(raw: string | undefined) {
-  if (!raw) return;
+  if (!raw) return null;
   const token = await prisma.refresh_tokens.findUnique({ where: { token_hash: sha256(raw) } });
-  if (token) await revokeSession(token.session_id, 'LOGOUT');
+  if (!token) return null;
+  await revokeSession(token.session_id, 'LOGOUT');
+  return { userId: token.user_id, sessionId: token.session_id };
 }
 
 export async function changePassword(userId: number, sessionId: number, current: string, next: string) {
@@ -274,9 +276,15 @@ export async function changePassword(userId: number, sessionId: number, current:
   if (!(await verifyPassword(user.password_hash, current))) throw badRequest('CURRENT_PASSWORD_INVALID');
   if (current === next) throw badRequest('PASSWORD_REUSE');
   await validatePasswordPolicy(next);
-  await prisma.users.update({
-    where: { id: userId },
-    data: { password_hash: await hashPassword(next), must_change_password: false, password_changed_at: new Date() },
+  const hash = await hashPassword(next);
+  await prisma.$transaction(async (tx) => {
+    await tx.users.update({
+      where: { id: userId },
+      data: { password_hash: hash, must_change_password: false, password_changed_at: new Date() },
+    });
+    if (user.user_type === 'EMPLOYEE') {
+      await tx.employees.updateMany({ where: { user_id: userId }, data: { staff_password_enc: encryptString(next) } });
+    }
   });
   await revokeAllSessions(userId, 'PASSWORD_CHANGED', sessionId);
 }
@@ -359,48 +367,49 @@ async function findCustomerUser(customerNo: string) {
   return c?.user ?? null;
 }
 
-const signupChallengeState = new Map<string, { attempts: number; used: boolean; exp: number }>();
-function pruneChallengeState() {
-  const now = Date.now();
-  for (const [k, v] of signupChallengeState) {
-    if (v.exp <= now) signupChallengeState.delete(k);
-  }
-}
-
 export async function requestMobileSignupOtp(mobile: string) {
-  pruneChallengeState();
   const code = randomDigits(6);
   const jti = uuid();
-  const otpHash = sha256(`${mobile}:${code}:${jti}`);
-  const otpToken = jwt.sign({ mobile, otpHash, jti, purpose: 'signup_mobile_otp' }, env.JWT_MFA_SECRET, { algorithm: 'HS256', expiresIn: '5m' });
-  signupChallengeState.set(jti, { attempts: 0, used: false, exp: Date.now() + 15 * 60_000 });
+  const codeHashVal = sha256(`${mobile}:${code}:${jti}`);
+  await prisma.mobile_otp_challenges.deleteMany({ where: { expires_at: { lt: new Date() } } });
+  await prisma.mobile_otp_challenges.create({
+    data: {
+      challenge_uuid: jti,
+      mobile,
+      purpose: 'SIGNUP_MOBILE',
+      code_hash: codeHashVal,
+      expires_at: new Date(Date.now() + 5 * 60_000),
+    },
+  });
+  const otpToken = jwt.sign({ mobile, jti, purpose: 'signup_mobile_otp' }, env.JWT_MFA_SECRET, { algorithm: 'HS256', expiresIn: '5m' });
   await sendSecretMessage({ mobile }, 'SIGNUP_OTP_CODE', { code });
   return { sent: true as const, otpToken, maskedMobile: maskMobile(mobile) };
 }
 
 export async function verifyMobileSignupOtp(otpToken: string, code: string) {
-  pruneChallengeState();
-  let payload: { mobile: string; otpHash: string; jti: string; purpose: string };
+  let payload: { mobile: string; jti: string; purpose: string };
   try {
     payload = jwt.verify(otpToken, env.JWT_MFA_SECRET, { algorithms: ['HS256'] }) as typeof payload;
   } catch {
     throw badRequest('CODE_INVALID_OR_EXPIRED');
   }
   if (payload.purpose !== 'signup_mobile_otp' || !payload.jti) throw badRequest('CODE_INVALID_OR_EXPIRED');
-  const state = signupChallengeState.get(payload.jti) ?? { attempts: 0, used: false, exp: Date.now() + 15 * 60_000 };
-  if (state.used || state.attempts >= 5) throw badRequest('CODE_INVALID_OR_EXPIRED');
-  const expected = sha256(`${payload.mobile}:${code}:${payload.jti}`);
-  if (!safeEqual(payload.otpHash, expected)) {
-    state.attempts += 1;
-    signupChallengeState.set(payload.jti, state);
+
+  const ch = await prisma.mobile_otp_challenges.findUnique({ where: { challenge_uuid: payload.jti } });
+  if (!ch || ch.purpose !== 'SIGNUP_MOBILE' || ch.verified_at || ch.completed_at || ch.expires_at <= new Date() || ch.attempts >= 5) {
     throw badRequest('CODE_INVALID_OR_EXPIRED');
   }
-  state.used = true;
-  signupChallengeState.set(payload.jti, state);
-  const completeJti = uuid();
-  const signupToken = jwt.sign({ mobile: payload.mobile, jti: completeJti, purpose: 'signup_mobile_complete' }, env.JWT_MFA_SECRET, { algorithm: 'HS256', expiresIn: '15m' });
-  signupChallengeState.set(completeJti, { attempts: 0, used: false, exp: Date.now() + 15 * 60_000 });
-  return { verified: true as const, signupToken, mobile: payload.mobile };
+  const expected = sha256(`${ch.mobile}:${code}:${ch.challenge_uuid}`);
+  if (!safeEqual(ch.code_hash, expected)) {
+    await prisma.mobile_otp_challenges.update({ where: { id: ch.id }, data: { attempts: { increment: 1 } } });
+    throw badRequest('CODE_INVALID_OR_EXPIRED');
+  }
+  await prisma.mobile_otp_challenges.update({
+    where: { id: ch.id },
+    data: { verified_at: new Date(), expires_at: new Date(Date.now() + 15 * 60_000) },
+  });
+  const signupToken = jwt.sign({ mobile: ch.mobile, jti: ch.challenge_uuid, purpose: 'signup_mobile_complete' }, env.JWT_MFA_SECRET, { algorithm: 'HS256', expiresIn: '15m' });
+  return { verified: true as const, signupToken, mobile: ch.mobile };
 }
 
 export interface MobileSignupDetails {
@@ -415,7 +424,6 @@ export interface MobileSignupDetails {
 }
 
 export async function completeMobileSignup(signupToken: string, input: MobileSignupDetails) {
-  pruneChallengeState();
   let payload: { mobile: string; jti: string; purpose: string };
   try {
     payload = jwt.verify(signupToken, env.JWT_MFA_SECRET, { algorithms: ['HS256'] }) as typeof payload;
@@ -423,8 +431,9 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
     throw unauthorized('SIGNUP_TOKEN_INVALID');
   }
   if (payload.purpose !== 'signup_mobile_complete' || !payload.jti) throw unauthorized('SIGNUP_TOKEN_INVALID');
-  const state = signupChallengeState.get(payload.jti);
-  if (state?.used) throw unauthorized('SIGNUP_TOKEN_INVALID');
+
+  const ch = await prisma.mobile_otp_challenges.findUnique({ where: { challenge_uuid: payload.jti } });
+  if (!ch || !ch.verified_at || ch.completed_at || ch.expires_at <= new Date()) throw unauthorized('SIGNUP_TOKEN_INVALID');
 
   const dob = dateOnly(input.dateOfBirth);
   if (dob > businessDate() || ageOn(dob, businessDate()) > 120) throw conflict('INVALID_DATE_OF_BIRTH');
@@ -432,6 +441,12 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
   const passwordHash = await hashPassword(input.password);
 
   const created = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.mobile_otp_challenges.updateMany({
+      where: { id: ch.id, completed_at: null, verified_at: { not: null } },
+      data: { completed_at: new Date() },
+    });
+    if (claimed.count !== 1) throw unauthorized('SIGNUP_TOKEN_INVALID');
+
     const branch = await tx.branches.findFirstOrThrow({ where: { is_active: true }, orderBy: { id: 'asc' } });
     const role = await tx.roles.findUniqueOrThrow({ where: { code: 'CUSTOMER' } });
     const customerNo = `C${String(await nextValue(tx, 'CUSTOMER')).padStart(7, '0')}`;
@@ -439,7 +454,7 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
       data: {
         username: customerNo,
         email: input.email,
-        mobile: payload.mobile,
+        mobile: ch.mobile,
         password_hash: passwordHash,
         user_type: 'CUSTOMER',
         status: 'ACTIVE',
@@ -456,7 +471,7 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
         full_name: input.fullName,
         date_of_birth: dob,
         gender: input.gender,
-        mobile: payload.mobile,
+        mobile: ch.mobile,
         email: input.email,
         occupation: input.occupation,
         status: 'REGISTERED',
@@ -481,7 +496,6 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
     return { customerNo, customerId: customer.id, userId: user.id };
   });
 
-  signupChallengeState.set(payload.jti, { attempts: 0, used: true, exp: Date.now() + 15 * 60_000 });
   return { registered: true as const, ...created };
 }
 

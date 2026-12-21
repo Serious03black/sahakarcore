@@ -6,7 +6,7 @@ import { addMonths, businessDate, daysBetween } from '../../shared/dates';
 import { nextAccountNumber, yearlyNumber } from '../../shared/sequences';
 import { moneyString } from '../../shared/http';
 import { emiAmount, loanSchedule, penalInterest } from '../../services/calculators';
-import { registerHandler, startApproval, timelineFor } from '../approvals/approval.engine';
+import { cancelApproval, registerHandler, startApproval, timelineFor } from '../approvals/approval.engine';
 import { createAndPost, hashRequest, idempotentPosting } from '../transactions/txn.service';
 import { balanceOf, incomingLeg, outgoingLeg, type SettlementMode } from '../transactions/settlement';
 import { notifyUser } from '../notifications/notification.service';
@@ -90,6 +90,19 @@ export async function submitLoanApplication(id: number, makerUserId: number) {
       makerUserId,
     });
     await tx.loan_applications.update({ where: { id }, data: { approval_request_id: req.id } });
+  });
+}
+
+export async function cancelLoanApplication(id: number, actorUserId: number) {
+  const app = await prisma.loan_applications.findUnique({ where: { id } });
+  if (!app) throw notFound('LOAN_APPLICATION_NOT_FOUND');
+  const draftLike = ['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(app.status);
+  const pendingMakerCancel = ['UNDER_VERIFICATION', 'VERIFIED', 'CEO_PENDING'].includes(app.status) && app.created_by === actorUserId;
+  if (!draftLike && !pendingMakerCancel) throw conflict('APPLICATION_NOT_CANCELLABLE');
+  return withTransaction(async (tx) => {
+    if (app.approval_request_id) await cancelApproval(tx, app.approval_request_id, actorUserId, 'Cancelled by maker');
+    await recordAppStatus(tx, 'LOAN', id, app.status, 'CANCELLED', actorUserId);
+    return tx.loan_applications.update({ where: { id }, data: { status: 'CANCELLED' } });
   });
 }
 

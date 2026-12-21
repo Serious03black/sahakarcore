@@ -7,7 +7,7 @@ type Dict = Record<string, string>;
 export const enPages: Dict = {
   // ---- roles / actions / entity types
   'role.SUPER_ADMIN': 'CEO / Super Admin', 'role.MANAGER': 'Manager', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'Customer Service Associate', 'role.CASHIER': 'Cashier',
-  'role.FD_RD_OPERATOR': 'FD/RD Operator', 'role.SALES_EXECUTIVE': 'Sales Executive', 'role.CUSTOMER': 'Customer', 'role.MAKER': 'Maker',
+  'role.FD_RD_OPERATOR': 'FD/RD Operator', 'role.SALES_EXECUTIVE': 'Sales Executive', 'role.TELECALLER': 'Telecaller', 'role.CUSTOMER': 'Customer', 'role.MAKER': 'Maker',
   'act.SUBMIT': 'Submitted', 'act.APPROVE': 'Approve', 'act.REJECT': 'Reject', 'act.RETURN': 'Return for correction', 'act.CANCEL': 'Cancelled', 'act.RESUBMIT': 'Resubmitted',
   'ent.ACCOUNT_APPLICATION': 'Account application', 'ent.LOAN_APPLICATION': 'Loan application', 'ent.TRANSACTION': 'Transaction',
   'ent.TRANSACTION_REVERSAL': 'Transaction reversal', 'ent.PAYMENT_REQUEST': 'Payment request',
@@ -97,6 +97,15 @@ export const enPages: Dict = {
   // ---- audit
   'audit.action': 'Action', 'audit.chainBroken': 'Audit chain is broken at entry #{n}. Investigate immediately.', 'audit.chainOk': 'Audit chain intact ({n} entries checked).',
   'audit.docAccess': 'Document access', 'audit.entity': 'Entity', 'audit.help': 'Append-only, hash-chained record of every sensitive action.', 'audit.log': 'Audit log', 'audit.verifyChain': 'Verify chain',
+  'audit.logins': 'Logins & auth', 'audit.loginsHelp': 'All login attempts, failures, MFA challenges, password changes and credential views.',
+  'audit.sessions': 'Login sessions', 'audit.sessionsHelp': 'Active and past browser sessions across staff and customers.',
+  'audit.empActivityHelp': 'Chronological staff actions across login, authentication and operations.',
+  'audit.activeOnly': 'Active sessions only', 'audit.audience': 'Portal', 'audit.userType': 'User type',
+  'audit.revokeSession': 'Revoke', 'audit.sessionRevoked': 'Session revoked', 'audit.currentSession': 'Current', 'audit.device': 'Device / IP',
+  'emp.credentials': 'Credentials', 'emp.credentialsHelp': 'View login credentials within your management scope. Every password view is recorded in the audit log.',
+  'emp.revealPw': 'View password', 'emp.revealedPwTitle': 'Staff credentials', 'emp.credentialAudited': 'Recorded in the audit log.',
+  'emp.passwordNotStored': 'Not stored yet', 'emp.mfaResetFirstNote': 'MFA is enabled on this account. If an alternate Manager uses it, click Reset MFA so they can pair a new authenticator.',
+  'fd.sourcedBy': 'Sourced by (Staff)', 'fd.sourcedByHint': 'Telecaller, Sales, Cashier or Management staff who brought this FD (for yearly staff commission)', 'fd.noneSourced': 'No sourcing staff (direct / walk-in)',
   // ---- cashier
   'cash.accountNotActive': 'Account is not active', 'cash.actual': 'Counted', 'cash.approvedWithdrawals': 'Approved withdrawals to pay', 'cash.cashier': 'Cashier',
   'cash.closeHelp': 'Count the cash in the drawer by denomination. Any difference needs remarks and Manager verification.', 'cash.closeSession': 'Close session',
@@ -252,7 +261,7 @@ export const enPages: Dict = {
 
 export const mrPages: Dict = {
   'role.SUPER_ADMIN': 'मुख्य कार्यकारी अधिकारी', 'role.MANAGER': 'व्यवस्थापक', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'ग्राहक सेवा सहायक', 'role.CASHIER': 'रोखपाल',
-  'role.FD_RD_OPERATOR': 'ठेव विभाग कर्मचारी', 'role.SALES_EXECUTIVE': 'विक्री अधिकारी', 'role.CUSTOMER': 'ग्राहक', 'role.MAKER': 'तयार करणारा',
+  'role.FD_RD_OPERATOR': 'ठेव विभाग कर्मचारी', 'role.SALES_EXECUTIVE': 'विक्री अधिकारी', 'role.TELECALLER': 'टेलीकॉलर', 'role.CUSTOMER': 'ग्राहक', 'role.MAKER': 'तयार करणारा',
   'act.SUBMIT': 'सादर केले', 'act.APPROVE': 'मंजूर करा', 'act.REJECT': 'नामंजूर करा', 'act.RETURN': 'दुरुस्तीसाठी परत पाठवा', 'act.CANCEL': 'रद्द केले', 'act.RESUBMIT': 'पुन्हा सादर',
   'ent.ACCOUNT_APPLICATION': 'खाते अर्ज', 'ent.LOAN_APPLICATION': 'कर्ज अर्ज', 'ent.TRANSACTION': 'व्यवहार', 'ent.TRANSACTION_REVERSAL': 'व्यवहार उलटवणे', 'ent.PAYMENT_REQUEST': 'भरणा विनंती',
   'dash.ceo': 'मु.का.अ.', 'dash.manager': 'व्यवस्थापक', 'dash.csa': 'ग्राहक सेवा', 'dash.cashier': 'रोखपाल', 'dash.fd-rd': 'ठेवी', 'dash.sales': 'विक्री',
@@ -412,4 +421,13 @@ export const mrPages: Dict = {
   'txn.counterAccount': 'समोरचे खाते', 'txn.idempotency': 'पुनरावृत्ती की', 'txn.immutable': 'नोंदवलेले व्यवहार बदलता किंवा हटवता येत नाहीत. उलट नोंद वापरा.', 'txn.initiatedBy': 'सुरू करणारा',
   'txn.journal': 'रोजकीर्द ओळी', 'txn.postedAt': 'नोंद वेळ', 'txn.requestReversal': 'उलट नोंदीची विनंती', 'txn.reversalNote': 'मंजुरीनंतर उलट नोंद समान व विरुद्ध रकमेची होते.', 'txn.reversalOf': 'याची उलट नोंद',
   'txn.reversalRequested': 'उलट नोंद मंजुरीसाठी पाठवली', 'txn.reversedBy': 'उलट नोंद', 'txn.searchHint': 'व्यवहार क्र., खाते क्र. किंवा संदर्भ', 'txn.subledger': 'उप-खतावणी',
+  'audit.logins': 'लॉगिन व सुरक्षा नोंदी', 'audit.loginsHelp': 'सर्व लॉगिन प्रयत्न, अपयश, MFA, पासवर्ड बदल व ओळखपत्र पाहणी.',
+  'audit.sessions': 'लॉगिन सत्रे', 'audit.sessionsHelp': 'कर्मचारी व ग्राहकांची सक्रिय व मागील लॉगिन सत्रे.',
+  'audit.empActivityHelp': 'लॉगिन व कामकाजातील सर्व कर्मचारी कृती.',
+  'audit.activeOnly': 'फक्त सक्रिय सत्रे', 'audit.audience': 'पोर्टल', 'audit.userType': 'वापरकर्ता प्रकार',
+  'audit.revokeSession': 'रद्द करा', 'audit.sessionRevoked': 'सत्र रद्द केले', 'audit.currentSession': 'सध्याचे', 'audit.device': 'साधन / IP',
+  'emp.credentials': 'लॉगिन तपशील', 'emp.credentialsHelp': 'तुमच्या अधिकार क्षेत्रातील कर्मचाऱ्यांचे पासवर्ड पहा. प्रत्येक पाहणी ऑडिट लॉगमध्ये नोंदवली जाते.',
+  'emp.revealPw': 'पासवर्ड पहा', 'emp.revealedPwTitle': 'कर्मचारी लॉगिन तपशील', 'emp.credentialAudited': 'ही कृती ऑडिट लॉगमध्ये नोंदवली गेली.',
+  'emp.passwordNotStored': 'साठवलेला नाही', 'emp.mfaResetFirstNote': 'या खात्यावर MFA सुरू आहे. पर्यायी व्यवस्थापकासाठी MFA रीसेट वापरता येईल.',
+  'fd.sourcedBy': 'आणणारे कर्मचारी (FD)', 'fd.sourcedByHint': 'वार्षिक कमिशनसाठी टेलीकॉलर, विक्री, रोखपाल किंवा व्यवस्थापन कर्मचारी निवडा', 'fd.noneSourced': 'कोणतेही कर्मचारी नाहीत (थेट ग्राहक)',
 };

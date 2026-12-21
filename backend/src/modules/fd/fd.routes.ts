@@ -17,7 +17,11 @@ import { closeFd, closureQuote, fundFd, loadFd, processFdMaturities } from './fd
 export const fdRouter = Router();
 fdRouter.use(...staff);
 
-const include = { account: { include: { customer: { select: { id: true, customer_no: true, full_name: true } }, balance: true } }, scheme: true } satisfies Prisma.fd_accountsInclude;
+const include = {
+  account: { include: { customer: { select: { id: true, customer_no: true, full_name: true } }, balance: true } },
+  scheme: true,
+  sourced_by: { select: { id: true, employee_code: true, full_name: true, user: { select: { user_roles: { select: { role: { select: { code: true } } } } } } } },
+} satisfies Prisma.fd_accountsInclude;
 
 fdRouter.get(
   '/',

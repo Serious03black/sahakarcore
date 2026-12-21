@@ -47,4 +47,4 @@ export const moneyString = z
   .refine((v) => /^\d{1,16}(\.\d{1,2})?$/.test(v), { message: 'INVALID_AMOUNT' })
   .refine((v) => /[1-9]/.test(v), { message: 'AMOUNT_MUST_BE_POSITIVE' });
 export const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE');
-export const idempotencyKey = z.string().trim().min(8).max(80).regex(/^[A-Za-z0-9_:\-]+$/);
+export const idempotencyKey = z.string().trim().min(8).max(80).regex(/^[A-Za-z0-9_:-]+$/);

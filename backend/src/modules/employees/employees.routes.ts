@@ -5,7 +5,8 @@ import { prisma } from '../../database/prisma';
 import { requirePermission, staff, type AuthContext } from '../../middleware/auth';
 import { validate } from '../../middleware/common';
 import { ah, idParam, ok, paged, pageArgs, paginationQuery, orderBy } from '../../shared/http';
-import { badRequest, forbidden, notFound } from '../../shared/errors';
+import { badRequest, conflict, forbidden, notFound } from '../../shared/errors';
+import { decryptString, encryptString } from '../../shared/crypto';
 import { nextValue } from '../../shared/sequences';
 import { generateTempPassword, hashPassword, revokeAllSessions } from '../auth/auth.service';
 import { auditReq } from '../audit/audit.service';
@@ -38,16 +39,25 @@ async function assertCanManage(a: AuthContext, targetUserId: number) {
 }
 
 const employeeInclude = {
-  user: { select: { id: true, username: true, email: true, mobile: true, status: true, mfa_enabled: true, last_login_at: true, user_roles: { select: { role: { select: { code: true, name: true } } } } } },
+  user: { select: { id: true, username: true, email: true, mobile: true, status: true, mfa_enabled: true, must_change_password: true, last_login_at: true, user_roles: { select: { role: { select: { code: true, name: true, rank: true } } } } } },
   branch: { select: { id: true, code: true, name: true } },
   reports_to: { select: { id: true, full_name: true } },
   profile: true,
 } satisfies Prisma.employeesInclude;
 
-const shape = (e: Prisma.employeesGetPayload<{ include: typeof employeeInclude }>) => ({
-  ...e,
-  roles: e.user.user_roles.map((r) => r.role.code),
-});
+const shape = (e: Prisma.employeesGetPayload<{ include: typeof employeeInclude }>) => {
+  const { staff_password_enc: _omitEnc, ...rest } = e;
+  return {
+    ...rest,
+    roles: e.user.user_roles.map((r) => r.role.code),
+  };
+};
+
+function credentialTargetScope(a: AuthContext) {
+  if (a.roles.includes('SUPER_ADMIN')) return { roles: ['MANAGER', 'CASHIER'], maxTargetRank: 99 };
+  if (a.roles.includes('MANAGER')) return { roles: ['CASHIER'], maxTargetRank: 79 };
+  throw forbidden('CREDENTIALS_ACCESS_DENIED', 'Only CEO or Manager can view staff credentials');
+}
 
 employeesRouter.get(
   '/',
@@ -88,6 +98,89 @@ employeesRouter.get(
       prisma.employee_activity_logs.count({ where }),
     ]);
     paged(res, items, total, q);
+  }),
+);
+
+employeesRouter.get(
+  '/credentials',
+  requirePermission('employees.read'),
+  validate(paginationQuery.extend({ role: z.string().optional(), status: z.enum(['ACTIVE', 'SUSPENDED', 'EXITED']).optional() }), 'query'),
+  ah(async (req, res) => {
+    const scope = credentialTargetScope(req.auth!);
+    const q = req.query as any;
+    const roleFilters: Prisma.User_rolesListRelationFilter[] = [
+      { some: { role: { code: { in: scope.roles } } } },
+      { every: { role: { rank: { lte: scope.maxTargetRank } } } },
+    ];
+    if (q.role) {
+      if (!scope.roles.includes(q.role)) throw forbidden('CREDENTIALS_ACCESS_DENIED', 'You cannot view credentials for this role');
+      roleFilters.push({ some: { role: { code: q.role } } });
+    }
+    const where: Prisma.employeesWhereInput = {
+      deleted_at: null,
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.search ? { OR: [{ full_name: { contains: q.search } }, { employee_code: { contains: q.search } }, { user: { username: { contains: q.search } } }] } : {}),
+      user: { AND: roleFilters.map((rf) => ({ user_roles: rf })) },
+    };
+    const [items, total] = await Promise.all([
+      prisma.employees.findMany({ where, include: employeeInclude, ...pageArgs(q), orderBy: orderBy(q, ['id', 'full_name', 'employee_code', 'created_at']) }),
+      prisma.employees.count({ where }),
+    ]);
+    paged(
+      res,
+      items.map((e) => ({
+        id: e.id,
+        employee_code: e.employee_code,
+        full_name: e.full_name,
+        designation: e.designation,
+        status: e.status,
+        branch: e.branch,
+        roles: e.user.user_roles.map((r) => r.role.code),
+        username: e.user.username,
+        email: e.user.email,
+        mobile: e.user.mobile,
+        mfaEnabled: e.user.mfa_enabled,
+        mustChangePassword: e.user.must_change_password,
+        lastLoginAt: e.user.last_login_at,
+        passwordAvailable: Boolean(e.staff_password_enc),
+      })),
+      total,
+      q,
+    );
+  }),
+);
+
+employeesRouter.post(
+  '/credentials/:id/reveal',
+  requirePermission('employees.read'),
+  validate(idParam, 'params'),
+  ah(async (req, res) => {
+    const scope = credentialTargetScope(req.auth!);
+    const emp = await prisma.employees.findFirst({ where: { id: Number(req.params.id), deleted_at: null }, include: employeeInclude });
+    if (!emp) throw notFound('EMPLOYEE_NOT_FOUND');
+    const targetRoles = emp.user.user_roles.map((r) => r.role);
+    const inScope =
+      targetRoles.some((r) => scope.roles.includes(r.code)) &&
+      targetRoles.every((r) => r.rank <= scope.maxTargetRank);
+    if (!inScope) throw forbidden('CREDENTIALS_ACCESS_DENIED', 'You cannot view credentials for this role');
+    if (!emp.staff_password_enc) {
+      throw conflict('CREDENTIAL_NOT_CAPTURED', 'Password was not yet recorded in the credential vault. Reset password first.');
+    }
+    const password = decryptString(emp.staff_password_enc);
+    await auditReq(req, 'STAFF_CREDENTIAL_VIEWED', 'EMPLOYEE', emp.id, {
+      username: emp.user.username,
+      roles: targetRoles.map((r) => r.code),
+    });
+    ok(res, {
+      id: emp.id,
+      employeeCode: emp.employee_code,
+      fullName: emp.full_name,
+      username: emp.user.username,
+      roles: targetRoles.map((r) => r.code),
+      password,
+      mfaEnabled: emp.user.mfa_enabled,
+      mustChangePassword: emp.user.must_change_password,
+    });
   }),
 );
 
@@ -148,6 +241,7 @@ employeesRouter.post(
           branch_id: b.branchId,
           reports_to_id: b.reportsToId,
           joined_on: b.joinedOn ? dateOnly(b.joinedOn) : null,
+          staff_password_enc: encryptString(tempPassword),
           created_by: req.auth!.userId,
           profile: { create: { date_of_birth: b.dateOfBirth ? dateOnly(b.dateOfBirth) : null, gender: b.gender, address: b.address } },
         },
@@ -212,10 +306,17 @@ employeesRouter.post(
     if (!emp) throw notFound('EMPLOYEE_NOT_FOUND');
     await assertCanManage(req.auth!, emp.user_id);
     const tempPassword = generateTempPassword();
-    await prisma.users.update({
-      where: { id: emp.user_id },
-      data: { password_hash: await hashPassword(tempPassword), must_change_password: true, failed_login_count: 0, locked_until: null },
-    });
+    const passwordHash = await hashPassword(tempPassword);
+    await prisma.$transaction([
+      prisma.users.update({
+        where: { id: emp.user_id },
+        data: { password_hash: passwordHash, must_change_password: true, failed_login_count: 0, locked_until: null },
+      }),
+      prisma.employees.update({
+        where: { id: emp.id },
+        data: { staff_password_enc: encryptString(tempPassword) },
+      }),
+    ]);
     await revokeAllSessions(emp.user_id, 'PASSWORD_RESET_BY_ADMIN');
     await auditReq(req, 'EMPLOYEE_PASSWORD_RESET', 'EMPLOYEE', emp.id);
     ok(res, { temporaryPassword: tempPassword });

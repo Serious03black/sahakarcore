@@ -12,16 +12,22 @@ import { currentPeriod } from '../referrals/referrals.service';
  */
 
 export const MEMBER_ROLE = 'SALES_EXECUTIVE';
+export const MEMBER_ROLES = ['SALES_EXECUTIVE', 'TELECALLER'] as const;
 export const LEADER_ROLE = 'SALES_TEAM_LEADER';
 
 export const isLeader = (a: AuthContext) => a.roles.includes(LEADER_ROLE) && a.permissions.has('sales_team.manage');
 export const canOversee = (a: AuthContext) => a.permissions.has('sales_team.oversee');
 
-/** Employees on a leader's team (any status), only plain sales executives. */
+/** Employees on a leader's team (any status), only plain sales executives or telecallers. */
 export const teamWhere = (leaderEmployeeId: number): Prisma.employeesWhereInput => ({
   reports_to_id: leaderEmployeeId,
   deleted_at: null,
-  user: { user_roles: { some: { role: { code: MEMBER_ROLE } }, every: { role: { code: MEMBER_ROLE } } } },
+  user: {
+    user_roles: {
+      some: { role: { code: { in: [...MEMBER_ROLES] } } },
+      every: { role: { code: { in: [...MEMBER_ROLES] } } },
+    },
+  },
 });
 
 export async function teamMemberIds(leaderEmployeeId: number): Promise<number[]> {
@@ -116,7 +122,7 @@ export async function leaderboard(leaderEmployeeId: number, period: string, meEm
   rows.sort((x, y) => y.sales.comparedTo(x.sales) || y.customersAcquired - x.customersAcquired || x.fullName.localeCompare(y.fullName));
   let total = D(0);
   let customers = 0;
-  const ranked: RankRow[] = rows.map((r, i) => {
+  const ranked: RankRow[] = rows.map((r, _i) => {
     total = total.plus(r.sales);
     customers += r.customersAcquired;
     return {

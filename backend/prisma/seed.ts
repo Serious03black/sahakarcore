@@ -9,7 +9,7 @@
  */
 import { prisma } from '../src/database/prisma';
 import { hashPassword, generateTempPassword } from '../src/modules/auth/auth.service';
-import { randomToken } from '../src/shared/crypto';
+import { randomToken, encryptString } from '../src/shared/crypto';
 import { nextValue } from '../src/shared/sequences';
 import { seedReference } from './seed-reference';
 
@@ -29,7 +29,7 @@ export async function createStaff(opts: { username: string; fullName: string; ro
     });
     await tx.user_roles.create({ data: { user_id: user.id, role_id: role.id, assigned_by: opts.createdBy } });
     const employee = await tx.employees.create({
-      data: { user_id: user.id, employee_code: `EMP${String(await nextValue(tx, 'EMPLOYEE')).padStart(4, '0')}`, full_name: opts.fullName, designation: opts.designation, branch_id: branch.id, reports_to_id: opts.reportsTo, joined_on: new Date(), created_by: opts.createdBy },
+      data: { user_id: user.id, employee_code: `EMP${String(await nextValue(tx, 'EMPLOYEE')).padStart(4, '0')}`, full_name: opts.fullName, designation: opts.designation, branch_id: branch.id, reports_to_id: opts.reportsTo, joined_on: new Date(), staff_password_enc: encryptString(opts.password), created_by: opts.createdBy },
     });
     return { user, employee };
   });

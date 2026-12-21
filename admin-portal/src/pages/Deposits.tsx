@@ -84,6 +84,7 @@ export function FdDetailPage() {
             [t('fd.payoutAccount'), x.payout_account?.account_no ?? '—'], [t('fd.autoRenew'), x.auto_renew ? t('c.yes') : t('c.no')],
             [t('fd.closedOn'), date(x.closed_on)], [t('fd.interestPaid'), x.interest_paid ? inr(x.interest_paid) : '—'],
             [t('fd.closureAmount'), x.closure_amount ? inr(x.closure_amount) : '—'], [t('fd.renewedTo'), x.renewed_to ? <Link className="text-brand-700 hover:underline" to={`/fd/${x.renewed_to.account_id}`}>{x.renewed_to.account?.account_no ?? `#${x.renewed_to.id}`}</Link> : '—'],
+            [t('fd.sourcedBy'), x.sourced_by ? `${x.sourced_by.full_name} (${x.sourced_by.employee_code})` : '—'],
           ]} />
         </Card>
         {cq && (

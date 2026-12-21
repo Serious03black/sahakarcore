@@ -23,447 +23,447 @@ START TRANSACTION;
 
 -- users (10)
 INSERT INTO `users` (`id`, `username`, `email`, `mobile`, `password_hash`, `user_type`, `status`, `mfa_enabled`, `mfa_secret_enc`, `failed_login_count`, `locked_until`, `must_change_password`, `password_changed_at`, `last_login_at`, `preferred_language`, `created_at`, `updated_at`, `deleted_at`) VALUES
-('2', 'ceo', NULL, NULL, '$argon2id$v=19$m=19456,t=2,p=1$kNiUaS8vEXK6Rcxn0y5izA$xaZspCo9NKS7oX4zArevRPe7olnNVa2svp5s5E/iTxs', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '1', '2026-12-03 06:35:01.070', NULL, 'en', '2026-12-03 06:35:01.072', '2026-12-03 06:35:01.072', NULL),
-('3', 'manager1', 'manager1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$QUJif8Aop4CITFxCHPA88g$y2dQ8niKQ/9w8+PxehsADtzIvqvso0DieT33bja8uJo', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.105', NULL, 'en', '2026-12-03 06:35:01.107', '2026-12-03 06:35:01.107', NULL),
-('4', 'csa1', 'csa1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$4R85lOcaVSjmqJUJj+2uHQ$cq0OnHlkqRDQlz5BWlERzVa8MFZP5iKr098I8SrwBeU', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.133', NULL, 'en', '2026-12-03 06:35:01.135', '2026-12-03 06:35:01.135', NULL),
-('5', 'cashier1', 'cashier1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$1mGEAtHZf96gbGx5ZjMQMw$fm7wwetHoDR1qyJ7VdUm9oO5qKyaoZklMPUR/qD4/OA', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.161', NULL, 'en', '2026-12-03 06:35:01.163', '2026-12-03 06:35:01.163', NULL),
-('6', 'fdrd1', 'fdrd1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$HhnvMMKHKUY6kVISCXsemg$cuOSp1IsJ2m91qPjNPZQKlUXFZmCzwDxvP84V5G0iGg', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.189', NULL, 'en', '2026-12-03 06:35:01.191', '2026-12-03 06:35:01.191', NULL),
-('7', 'sales1', 'sales1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$+6TVdwdKNbeamhfMzkI6Vw$ef8B3k+VV7U6ofXnojwsTOh7LRADa16F9CRu9TvRiQs', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.215', NULL, 'en', '2026-12-03 06:35:01.217', '2026-12-03 06:35:01.217', NULL),
-('8', 'C0000001', 'customer1@example.invalid', '9000000001', '$argon2id$v=19$m=19456,t=2,p=1$RDfofVK/SsL6ZAdeGv3AUQ$eOtPWLNCasubVvS02IKQnUi7+2r2eKNML3aqH4ORc6I', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.693', NULL, 'en', '2026-12-03 06:35:01.391', '2026-12-03 06:35:01.695', NULL),
-('9', 'C0000002', 'customer2@example.invalid', '9000000002', '$argon2id$v=19$m=19456,t=2,p=1$aHu0OA/+maUWfNXVMqp3ew$qHAYiAkmedwEJUATEs6YAujX8No1t/3XQB7mqcgvT8s', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.719', NULL, 'en', '2026-12-03 06:35:01.486', '2026-12-03 06:35:01.721', NULL),
-('10', 'C0000003', 'customer3@example.invalid', '9000000003', '$argon2id$v=19$m=19456,t=2,p=1$VGdESbVZqm5NoapwjsakYw$aGYCEfwahjMjFi6NvZuTT3gM1ASbDj3ZfuDenD27pqk', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.743', NULL, 'en', '2026-12-03 06:35:01.572', '2026-12-03 06:35:01.744', NULL),
-('11', 'C0000004', 'customer4@example.invalid', '9000000004', '$argon2id$v=19$m=19456,t=2,p=1$XxDAJ1ypBRR8V10mIhh6Ww$YQwgGqdhv6hfNMsfVyltiyKk9OxYGmLepUm/gNMeJUE', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-03 06:35:01.766', NULL, 'en', '2026-12-03 06:35:01.653', '2026-12-03 06:35:01.768', NULL);
+('2', 'ceo', NULL, NULL, '$argon2id$v=19$m=19456,t=2,p=1$+PoKiCFQBnw/3ynw6i+wAg$nH6S8kn6Z8H0sIZnjAGJKnr1Ty4u2eiyhH2ziHmhXI0', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '1', '2026-12-21 05:31:22.044', NULL, 'en', '2026-12-21 05:31:22.046', '2026-12-21 05:31:22.046', NULL),
+('3', 'manager1', 'manager1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$3uc4B76Ng8UEGVhASGpCIA$SMf3wZW31AtDyIEZ4uip+xeFKk1EoNLnTKaDxSxQc8M', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:22.144', NULL, 'en', '2026-12-21 05:31:22.145', '2026-12-21 05:31:22.145', NULL),
+('4', 'csa1', 'csa1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$7N5SSV1rtSFVzHWgWOqh0g$zu8qQ8sQmn+T4O2bU5Jzg9CUNYYMw5xRMLa5RmR/mUs', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:22.215', NULL, 'en', '2026-12-21 05:31:22.216', '2026-12-21 05:31:22.216', NULL),
+('5', 'cashier1', 'cashier1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$u0EFF0PvM8lw37mtHiop7w$k6zptpceOX8HxqX5kz3tXs4/9g41pDtjGsp5cBXvlnU', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:22.284', NULL, 'en', '2026-12-21 05:31:22.285', '2026-12-21 05:31:22.285', NULL),
+('6', 'fdrd1', 'fdrd1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$BYOJWpUjzCwOvASf+Xxo9Q$RgsJ0r2CrnZ+Rc3NZ4XyrbGLQcYUxjEx4O4HVor4VmQ', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:22.350', NULL, 'en', '2026-12-21 05:31:22.352', '2026-12-21 05:31:22.352', NULL),
+('7', 'sales1', 'sales1@example.invalid', NULL, '$argon2id$v=19$m=19456,t=2,p=1$jrrmMa8C0rKuSHro6r+38A$7L+lcaxYt3v/NmnX79/DQTxGIbkP+4yA1wnSmXIK+rk', 'EMPLOYEE', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:22.414', NULL, 'en', '2026-12-21 05:31:22.415', '2026-12-21 05:31:22.415', NULL),
+('8', 'C0000001', 'customer1@example.invalid', '9000000001', '$argon2id$v=19$m=19456,t=2,p=1$YE0G34X33VM/2XJH/DkZKg$8e1m6QvmQaRxz8wlf7ZuoqDosUV+IJkTuMNxSqoim8M', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:24.169', NULL, 'en', '2026-12-21 05:31:23.003', '2026-12-21 05:31:24.170', NULL),
+('9', 'C0000002', 'customer2@example.invalid', '9000000002', '$argon2id$v=19$m=19456,t=2,p=1$Xr4kQ2F4GevauG6rb5Bvmg$BQsgdOzLHt1iSDxQa/YazeMqbF0yunz/buqPNq1CUVM', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:24.264', NULL, 'en', '2026-12-21 05:31:23.327', '2026-12-21 05:31:24.265', NULL),
+('10', 'C0000003', 'customer3@example.invalid', '9000000003', '$argon2id$v=19$m=19456,t=2,p=1$32WDO2XA1Erz5DgxBlX5xw$wzKn31H1CCIqDxyK0N3Cb0hCTexkwiD/mNQlh1szrYY', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:24.325', NULL, 'en', '2026-12-21 05:31:23.626', '2026-12-21 05:31:24.326', NULL),
+('11', 'C0000004', 'customer4@example.invalid', '9000000004', '$argon2id$v=19$m=19456,t=2,p=1$DOxbk6Pkqa8bjJVI4YEj4Q$KAWmCX/FzMsKy9guz3AZtZa6fE37CrviXfqMw9Z2u3k', 'CUSTOMER', 'ACTIVE', '0', NULL, '0', NULL, '0', '2026-12-21 05:31:24.393', NULL, 'en', '2026-12-21 05:31:23.982', '2026-12-21 05:31:24.395', NULL);
 
 -- user_roles (10)
 INSERT INTO `user_roles` (`user_id`, `role_id`, `assigned_by`, `assigned_at`) VALUES
-('2', '1', NULL, '2026-12-03 06:35:01.073'),
-('3', '2', '2', '2026-12-03 06:35:01.109'),
-('4', '3', '2', '2026-12-03 06:35:01.136'),
-('5', '4', '2', '2026-12-03 06:35:01.164'),
-('6', '5', '2', '2026-12-03 06:35:01.192'),
-('7', '6', '2', '2026-12-03 06:35:01.220'),
-('8', '7', NULL, '2026-12-03 06:35:01.391'),
-('9', '7', NULL, '2026-12-03 06:35:01.486'),
-('10', '7', NULL, '2026-12-03 06:35:01.572'),
-('11', '7', NULL, '2026-12-03 06:35:01.653');
+('2', '1', NULL, '2026-12-21 05:31:22.049'),
+('3', '2', '2', '2026-12-21 05:31:22.149'),
+('4', '3', '2', '2026-12-21 05:31:22.219'),
+('5', '4', '2', '2026-12-21 05:31:22.288'),
+('6', '5', '2', '2026-12-21 05:31:22.354'),
+('7', '7', '2', '2026-12-21 05:31:22.418'),
+('8', '9', NULL, '2026-12-21 05:31:23.003'),
+('9', '9', NULL, '2026-12-21 05:31:23.327'),
+('10', '9', NULL, '2026-12-21 05:31:23.626'),
+('11', '9', NULL, '2026-12-21 05:31:23.982');
 
 -- employees (6)
-INSERT INTO `employees` (`id`, `user_id`, `employee_code`, `full_name`, `designation`, `branch_id`, `reports_to_id`, `status`, `joined_on`, `created_by`, `created_at`, `updated_at`, `deleted_at`) VALUES
-('1', '2', 'EMP0001', 'Chief Executive Officer', 'CEO', '1', NULL, 'ACTIVE', '2026-12-03', NULL, '2026-12-03 06:35:01.077', '2026-12-03 06:35:01.077', NULL),
-('2', '3', 'EMP0002', 'Demo Manager', 'Branch Manager', '1', NULL, 'ACTIVE', '2026-12-03', '2', '2026-12-03 06:35:01.111', '2026-12-03 06:35:01.111', NULL),
-('3', '4', 'EMP0003', 'Demo Service Associate', 'CSA', '1', NULL, 'ACTIVE', '2026-12-03', '2', '2026-12-03 06:35:01.138', '2026-12-03 06:35:01.138', NULL),
-('4', '5', 'EMP0004', 'Demo Cashier', 'Cashier', '1', NULL, 'ACTIVE', '2026-12-03', '2', '2026-12-03 06:35:01.166', '2026-12-03 06:35:01.166', NULL),
-('5', '6', 'EMP0005', 'Demo Deposit Operator', 'FD/RD Operator', '1', NULL, 'ACTIVE', '2026-12-03', '2', '2026-12-03 06:35:01.194', '2026-12-03 06:35:01.194', NULL),
-('6', '7', 'EMP0006', 'Demo Sales Executive', 'Sales Executive', '1', NULL, 'ACTIVE', '2026-12-03', '2', '2026-12-03 06:35:01.221', '2026-12-03 06:35:01.221', NULL);
+INSERT INTO `employees` (`id`, `user_id`, `employee_code`, `full_name`, `designation`, `branch_id`, `reports_to_id`, `status`, `joined_on`, `created_by`, `created_at`, `updated_at`, `deleted_at`, `staff_password_enc`) VALUES
+('1', '2', 'EMP0001', 'Chief Executive Officer', 'CEO', '1', NULL, 'ACTIVE', '2026-12-21', NULL, '2026-12-21 05:31:22.062', '2026-12-21 05:31:22.062', NULL, '091QsPyWOnNTCV9Z.S6xBkvRptfu4VS5Fg4yWaQ==.y0gqRJD+iqpBWS7St0M='),
+('2', '3', 'EMP0002', 'Demo Manager', 'Branch Manager', '1', NULL, 'ACTIVE', '2026-12-21', '2', '2026-12-21 05:31:22.159', '2026-12-21 05:31:22.159', NULL, 'd4/4AFppm50mORUf.t/tWiXe/D+tSmzf0Rq/7UQ==.Bb7KlwfjZcukMDbZBP4='),
+('3', '4', 'EMP0003', 'Demo Service Associate', 'CSA', '1', NULL, 'ACTIVE', '2026-12-21', '2', '2026-12-21 05:31:22.227', '2026-12-21 05:31:22.227', NULL, 'LpAH+MeXs/Z+rg+c.i+RL7DF327PH5IG5kUuhjg==.vwOzs8cU4tv3/Z+XaxE='),
+('4', '5', 'EMP0004', 'Demo Cashier', 'Cashier', '1', NULL, 'ACTIVE', '2026-12-21', '2', '2026-12-21 05:31:22.294', '2026-12-21 05:31:22.294', NULL, '2SUfgIwBvXUFl9+Q.UFzIu3o7Vt2YWLmNLtCHWw==.Gwnwmp33MmtJDpsfh8w='),
+('5', '6', 'EMP0005', 'Demo Deposit Operator', 'FD/RD Operator', '1', NULL, 'ACTIVE', '2026-12-21', '2', '2026-12-21 05:31:22.360', '2026-12-21 05:31:22.360', NULL, 'c64dvkUUHExhmjA6.NRVfc93/XSOt5LHWIIVdCA==.WpWm8oBWLkng9VpgY4o='),
+('6', '7', 'EMP0006', 'Demo Sales Executive', 'Sales Executive', '1', NULL, 'ACTIVE', '2026-12-21', '2', '2026-12-21 05:31:22.424', '2026-12-21 05:31:22.424', NULL, 'N4fFpD2iNkT2Bam5.qjtHf2fjHXHCOKE8tuz4WA==.nHA5tvx0Gq7yBoF/R5U=');
 
 -- customers (4)
-INSERT INTO `customers` (`id`, `customer_no`, `user_id`, `branch_id`, `full_name`, `date_of_birth`, `gender`, `mobile`, `email`, `occupation`, `annual_income`, `status`, `kyc_status`, `created_by`, `created_at`, `updated_at`, `deleted_at`) VALUES
-('1', 'C0000001', '8', '1', 'Demo Customer Asha', '1985-06-15', 'FEMALE', '9000000001', 'customer1@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-03 06:35:01.231', '2026-12-03 06:35:01.926', NULL),
-('2', 'C0000002', '9', '1', 'Demo Customer Bhaskar', '1958-01-20', 'MALE', '9000000002', 'customer2@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-03 06:35:01.251', '2026-12-03 06:35:02.066', NULL),
-('3', 'C0000003', '10', '1', 'Demo Customer Chitra', '1992-11-03', 'FEMALE', '9000000003', 'customer3@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-03 06:35:01.265', '2026-12-03 06:35:02.139', NULL),
-('4', 'C0000004', '11', '1', 'Demo Customer Dinesh', '1979-08-27', 'MALE', '9000000004', 'customer4@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-03 06:35:01.277', '2026-12-03 06:35:01.656', NULL);
+INSERT INTO `customers` (`id`, `customer_no`, `user_id`, `branch_id`, `full_name`, `date_of_birth`, `gender`, `mobile`, `email`, `occupation`, `annual_income`, `status`, `kyc_status`, `created_by`, `created_at`, `updated_at`, `deleted_at`, `referral_code`, `referred_at`, `referred_by_customer_id`) VALUES
+('1', 'C0000001', '8', '1', 'Demo Customer Asha', '1985-06-15', 'FEMALE', '9000000001', 'customer1@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-21 05:31:22.446', '2026-12-21 05:31:25.190', NULL, NULL, NULL, NULL),
+('2', 'C0000002', '9', '1', 'Demo Customer Bhaskar', '1958-01-20', 'MALE', '9000000002', 'customer2@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-21 05:31:22.498', '2026-12-21 05:31:25.750', NULL, NULL, NULL, NULL),
+('3', 'C0000003', '10', '1', 'Demo Customer Chitra', '1992-11-03', 'FEMALE', '9000000003', 'customer3@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-21 05:31:22.558', '2026-12-21 05:31:26.101', NULL, NULL, NULL, NULL),
+('4', 'C0000004', '11', '1', 'Demo Customer Dinesh', '1979-08-27', 'MALE', '9000000004', 'customer4@example.invalid', 'Synthetic', '360000.00', 'ACTIVE', 'VERIFIED', '4', '2026-12-21 05:31:22.607', '2026-12-21 05:31:24.000', NULL, NULL, NULL, NULL);
 
 -- customer_addresses (4)
 INSERT INTO `customer_addresses` (`id`, `customer_id`, `address_type`, `line1`, `line2`, `city`, `district`, `state`, `pincode`, `is_primary`, `created_at`) VALUES
-('1', '1', 'PERMANENT', '1 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-03 06:35:01.231'),
-('2', '2', 'PERMANENT', '2 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-03 06:35:01.251'),
-('3', '3', 'PERMANENT', '3 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-03 06:35:01.265'),
-('4', '4', 'PERMANENT', '4 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-03 06:35:01.277');
+('1', '1', 'PERMANENT', '1 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-21 05:31:22.446'),
+('2', '2', 'PERMANENT', '2 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-21 05:31:22.498'),
+('3', '3', 'PERMANENT', '3 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-21 05:31:22.558'),
+('4', '4', 'PERMANENT', '4 Demo Lane', NULL, 'Pune', 'Pune', 'Maharashtra', '411001', '1', '2026-12-21 05:31:22.607');
 
 -- customer_kyc (4)
 INSERT INTO `customer_kyc` (`id`, `customer_id`, `id_type`, `id_number_enc`, `id_number_last4`, `id_number_hash`, `status`, `verified_by`, `verified_at`, `remarks`, `created_at`) VALUES
-('1', '1', 'PAN', 'hyUOl10PkEhos333.n+yKSPiCSuNVJa+asGRCYw==.p67+FHKFeV2taQ==', '001A', '09aa9788d41b4ee39bef65cf9978fd1d984084b91df1c1206efffb89efec627e', 'VERIFIED', '3', '2026-12-03 06:35:01.242', NULL, '2026-12-03 06:35:01.235'),
-('2', '2', 'PAN', 'OfZ/UXigZ4qW5bXr.YR+u2p/UdvEu7nQ8yClcoQ==.96wcQfhI7lJFzQ==', '002B', 'f0224eee8f3b81b0dd15eb47dc6a4810e3daa9d8f304636baf9b2206e3cdd107', 'VERIFIED', '3', '2026-12-03 06:35:01.259', NULL, '2026-12-03 06:35:01.255'),
-('3', '3', 'PAN', 'uw7hPqiU2ysK9hqR.mu+3w02QVF+x7hbInnHpzA==.ZmvJDKit1cLrjA==', '003C', 'b71890092a2cfa357c8334027edbfb8e6a6900d90f90849a7154f2072694dea5', 'VERIFIED', '3', '2026-12-03 06:35:01.271', NULL, '2026-12-03 06:35:01.266'),
-('4', '4', 'PAN', 'HZib3W7EIz5Yb9iR.bws9ApH80rL7HiqS0d/OAw==.Nt0agNSESfT4TA==', '004D', 'acf530e267d42e384de23c6530c82f1950abf99d3ede046b9d1d31eb0a093771', 'VERIFIED', '3', '2026-12-03 06:35:01.289', NULL, '2026-12-03 06:35:01.279');
+('1', '1', 'PAN', 'boiTiH676VoG98T9.Ndqjheox/1sqw56PXGPV9Q==.vACFTV5AXw9wlA==', '001A', '2ead2f5772d83383d45d919f7e69371ab947169765f759c37f5557f1f8044f51', 'VERIFIED', '3', '2026-12-21 05:31:22.478', NULL, '2026-12-21 05:31:22.454'),
+('2', '2', 'PAN', 'KA5M74x+a0ZgGTqQ.hWI5bMVhFxF+0ksNBcF90Q==.q8OuEFvUt7+WkA==', '002B', '30887370accca2d29b26d8ea62ce457eac5a94cc89f94aab36fb3559b7417be1', 'VERIFIED', '3', '2026-12-21 05:31:22.534', NULL, '2026-12-21 05:31:22.508'),
+('3', '3', 'PAN', '/AghcvLYvRpWCv2S.Jauj89FpU6OtXmauuwgL8g==.TSNeD7exD62y+Q==', '003C', 'fbef581084ccb2b49b3f5f7ef05013f7d469dcb94bf60d88f62326df738db54e', 'VERIFIED', '3', '2026-12-21 05:31:22.586', NULL, '2026-12-21 05:31:22.566'),
+('4', '4', 'PAN', 'm9bpDy1tRfaE5Q+w.2RYmYr183EKzqLEMdoEb8Q==.Aj6DjuTwInnvsg==', '004D', '8746b971ab6ca932b48d0dde40cb35eebf622a16c2417b2d2e01ac26ce702326', 'VERIFIED', '3', '2026-12-21 05:31:22.635', NULL, '2026-12-21 05:31:22.614');
 
 -- nominees (4)
 INSERT INTO `nominees` (`id`, `customer_id`, `account_id`, `application_id`, `full_name`, `relationship`, `date_of_birth`, `share_percent`, `guardian_name`, `address`, `created_at`) VALUES
-('1', '1', NULL, NULL, 'Demo Nominee 1', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-03 06:35:01.231'),
-('2', '2', NULL, NULL, 'Demo Nominee 2', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-03 06:35:01.251'),
-('3', '3', NULL, NULL, 'Demo Nominee 3', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-03 06:35:01.265'),
-('4', '4', NULL, NULL, 'Demo Nominee 4', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-03 06:35:01.277');
+('1', '1', NULL, NULL, 'Demo Nominee 1', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-21 05:31:22.446'),
+('2', '2', NULL, NULL, 'Demo Nominee 2', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-21 05:31:22.498'),
+('3', '3', NULL, NULL, 'Demo Nominee 3', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-21 05:31:22.558'),
+('4', '4', NULL, NULL, 'Demo Nominee 4', 'SPOUSE', NULL, '100.00', NULL, NULL, '2026-12-21 05:31:22.607');
 
 -- account_applications (8)
-INSERT INTO `account_applications` (`id`, `application_no`, `customer_id`, `account_type_id`, `scheme_id`, `channel`, `requested_amount`, `tenure_months`, `product_params`, `funding_source`, `funding_account_id`, `status`, `fulfilment_status`, `fulfilment_error`, `approval_request_id`, `account_id`, `rejection_reason`, `created_by`, `submitted_at`, `created_at`, `updated_at`) VALUES
-('1', 'APP2026000001', '1', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '1', '1', NULL, '4', '2026-12-03 06:35:01.319', '2026-12-03 06:35:01.312', '2026-12-03 06:35:01.398'),
-('2', 'APP2026000002', '2', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '2', '2', NULL, '4', '2026-12-03 06:35:01.428', '2026-12-03 06:35:01.425', '2026-12-03 06:35:01.492'),
-('3', 'APP2026000003', '3', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '3', '3', NULL, '4', '2026-12-03 06:35:01.515', '2026-12-03 06:35:01.512', '2026-12-03 06:35:01.578'),
-('4', 'APP2026000004', '4', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '4', '4', NULL, '4', '2026-12-03 06:35:01.600', '2026-12-03 06:35:01.598', '2026-12-03 06:35:01.657'),
-('5', 'APP2026000005', '1', '3', '1', 'BRANCH', '50000.00', '24', '{"payoutAccountId":1}', 'SAVINGS_TRANSFER', '1', 'ACCOUNT_CREATED', 'DONE', NULL, '5', '5', NULL, '4', '2026-12-03 06:35:01.869', '2026-12-03 06:35:01.865', '2026-12-03 06:35:01.927'),
-('6', 'APP2026000006', '2', '3', '1', 'BRANCH', '150000.00', '36', '{"payoutAccountId":2}', 'SAVINGS_TRANSFER', '2', 'ACCOUNT_CREATED', 'DONE', NULL, '6', '6', NULL, '4', '2026-12-03 06:35:01.952', '2026-12-03 06:35:01.948', '2026-12-03 06:35:02.003'),
-('7', 'APP2026000007', '2', '2', '1', 'BRANCH', '2000.00', '12', '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '7', '7', NULL, '4', '2026-12-03 06:35:02.024', '2026-12-03 06:35:02.021', '2026-12-03 06:35:02.067'),
-('8', 'APP2026000008', '3', '4', '1', 'BRANCH', '100.00', NULL, '{"agentEmployeeId":5}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '8', '8', NULL, '4', '2026-12-03 06:35:02.103', '2026-12-03 06:35:02.101', '2026-12-03 06:35:02.140');
+INSERT INTO `account_applications` (`id`, `application_no`, `customer_id`, `account_type_id`, `scheme_id`, `channel`, `requested_amount`, `tenure_months`, `product_params`, `funding_source`, `funding_account_id`, `status`, `fulfilment_status`, `fulfilment_error`, `approval_request_id`, `account_id`, `rejection_reason`, `created_by`, `submitted_at`, `created_at`, `updated_at`, `sourced_by_employee_id`) VALUES
+('1', 'APP2026000001', '1', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '1', '1', NULL, '4', '2026-12-21 05:31:22.731', '2026-12-21 05:31:22.707', '2026-12-21 05:31:23.020', NULL),
+('2', 'APP2026000002', '2', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '2', '2', NULL, '4', '2026-12-21 05:31:23.129', '2026-12-21 05:31:23.114', '2026-12-21 05:31:23.341', NULL),
+('3', 'APP2026000003', '3', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '3', '3', NULL, '4', '2026-12-21 05:31:23.434', '2026-12-21 05:31:23.416', '2026-12-21 05:31:23.640', NULL),
+('4', 'APP2026000004', '4', '1', NULL, 'BRANCH', NULL, NULL, '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '4', '4', NULL, '4', '2026-12-21 05:31:23.729', '2026-12-21 05:31:23.715', '2026-12-21 05:31:24.008', NULL),
+('5', 'APP2026000005', '1', '3', '1', 'BRANCH', '50000.00', '24', '{"payoutAccountId":1}', 'SAVINGS_TRANSFER', '1', 'ACCOUNT_CREATED', 'DONE', NULL, '5', '5', NULL, '4', '2026-12-21 05:31:24.939', '2026-12-21 05:31:24.924', '2026-12-21 05:31:25.198', NULL),
+('6', 'APP2026000006', '2', '3', '1', 'BRANCH', '150000.00', '36', '{"payoutAccountId":2}', 'SAVINGS_TRANSFER', '2', 'ACCOUNT_CREATED', 'DONE', NULL, '6', '6', NULL, '4', '2026-12-21 05:31:25.285', '2026-12-21 05:31:25.272', '2026-12-21 05:31:25.489', NULL),
+('7', 'APP2026000007', '2', '2', '1', 'BRANCH', '2000.00', '12', '{}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '7', '7', NULL, '4', '2026-12-21 05:31:25.569', '2026-12-21 05:31:25.556', '2026-12-21 05:31:25.755', NULL),
+('8', 'APP2026000008', '3', '4', '1', 'BRANCH', '100.00', NULL, '{"agentEmployeeId":5}', 'NONE', NULL, 'ACCOUNT_CREATED', 'DONE', NULL, '8', '8', NULL, '4', '2026-12-21 05:31:25.935', '2026-12-21 05:31:25.909', '2026-12-21 05:31:26.105', NULL);
 
 -- application_status_history (63)
 INSERT INTO `application_status_history` (`id`, `application_type`, `application_id`, `from_status`, `to_status`, `changed_by`, `comments`, `created_at`) VALUES
-('1', 'ACCOUNT', '1', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.314'),
-('2', 'ACCOUNT', '1', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.321'),
-('3', 'ACCOUNT', '1', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.332'),
-('4', 'ACCOUNT', '1', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.341'),
-('5', 'ACCOUNT', '1', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.345'),
-('6', 'ACCOUNT', '1', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.355'),
-('7', 'ACCOUNT', '1', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000015', '2026-12-03 06:35:01.399'),
-('8', 'ACCOUNT', '2', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.426'),
-('9', 'ACCOUNT', '2', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.431'),
-('10', 'ACCOUNT', '2', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.436'),
-('11', 'ACCOUNT', '2', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.442'),
-('12', 'ACCOUNT', '2', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.444'),
-('13', 'ACCOUNT', '2', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.452'),
-('14', 'ACCOUNT', '2', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000023', '2026-12-03 06:35:01.493'),
-('15', 'ACCOUNT', '3', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.512'),
-('16', 'ACCOUNT', '3', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.518'),
-('17', 'ACCOUNT', '3', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.523'),
-('18', 'ACCOUNT', '3', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.530'),
-('19', 'ACCOUNT', '3', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.534'),
-('20', 'ACCOUNT', '3', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.542'),
-('21', 'ACCOUNT', '3', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000031', '2026-12-03 06:35:01.579'),
-('22', 'ACCOUNT', '4', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.598'),
-('23', 'ACCOUNT', '4', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.603'),
-('24', 'ACCOUNT', '4', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.608'),
-('25', 'ACCOUNT', '4', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.614'),
-('26', 'ACCOUNT', '4', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.616'),
-('27', 'ACCOUNT', '4', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.624'),
-('28', 'ACCOUNT', '4', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000049', '2026-12-03 06:35:01.658'),
-('29', 'ACCOUNT', '5', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.866'),
-('30', 'ACCOUNT', '5', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.872'),
-('31', 'ACCOUNT', '5', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.877'),
-('32', 'ACCOUNT', '5', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.887'),
-('33', 'ACCOUNT', '5', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.889'),
-('34', 'ACCOUNT', '5', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.897'),
-('35', 'ACCOUNT', '5', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0013000000011', '2026-12-03 06:35:01.928'),
-('36', 'ACCOUNT', '6', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:01.949'),
-('37', 'ACCOUNT', '6', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:01.954'),
-('38', 'ACCOUNT', '6', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:01.959'),
-('39', 'ACCOUNT', '6', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.969'),
-('40', 'ACCOUNT', '6', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:01.971'),
-('41', 'ACCOUNT', '6', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:01.979'),
-('42', 'ACCOUNT', '6', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0013000000029', '2026-12-03 06:35:02.004'),
-('43', 'ACCOUNT', '7', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:02.022'),
-('44', 'ACCOUNT', '7', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:02.026'),
-('45', 'ACCOUNT', '7', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:02.031'),
-('46', 'ACCOUNT', '7', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.039'),
-('47', 'ACCOUNT', '7', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.042'),
-('48', 'ACCOUNT', '7', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:02.049'),
-('49', 'ACCOUNT', '7', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0012000000013', '2026-12-03 06:35:02.068'),
-('50', 'ACCOUNT', '8', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:02.102'),
-('51', 'ACCOUNT', '8', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:02.106'),
-('52', 'ACCOUNT', '8', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-03 06:35:02.110'),
-('53', 'ACCOUNT', '8', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.118'),
-('54', 'ACCOUNT', '8', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.120'),
-('55', 'ACCOUNT', '8', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-03 06:35:02.128'),
-('56', 'ACCOUNT', '8', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0014000000019', '2026-12-03 06:35:02.141'),
-('57', 'LOAN', '1', NULL, 'DRAFT', '4', NULL, '2026-12-03 06:35:02.174'),
-('58', 'LOAN', '1', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-03 06:35:02.180'),
-('59', 'LOAN', '1', 'SUBMITTED', 'UNDER_VERIFICATION', '4', NULL, '2026-12-03 06:35:02.186'),
-('60', 'LOAN', '1', 'UNDER_VERIFICATION', 'VERIFIED', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.195'),
-('61', 'LOAN', '1', 'VERIFIED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-03 06:35:02.210'),
-('62', 'LOAN', '1', 'CEO_PENDING', 'SANCTIONED', '2', 'Approved (demo)', '2026-12-03 06:35:02.221'),
-('63', 'LOAN', '1', 'SANCTIONED', 'DISBURSED', '3', 'Loan 0016000000014', '2026-12-03 06:35:02.258');
+('1', 'ACCOUNT', '1', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:22.712'),
+('2', 'ACCOUNT', '1', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:22.739'),
+('3', 'ACCOUNT', '1', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:22.788'),
+('4', 'ACCOUNT', '1', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:22.820'),
+('5', 'ACCOUNT', '1', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:22.834'),
+('6', 'ACCOUNT', '1', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:22.869'),
+('7', 'ACCOUNT', '1', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000015', '2026-12-21 05:31:23.024'),
+('8', 'ACCOUNT', '2', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:23.117'),
+('9', 'ACCOUNT', '2', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:23.136'),
+('10', 'ACCOUNT', '2', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:23.173'),
+('11', 'ACCOUNT', '2', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.200'),
+('12', 'ACCOUNT', '2', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.212'),
+('13', 'ACCOUNT', '2', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:23.241'),
+('14', 'ACCOUNT', '2', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000023', '2026-12-21 05:31:23.345'),
+('15', 'ACCOUNT', '3', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:23.420'),
+('16', 'ACCOUNT', '3', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:23.439'),
+('17', 'ACCOUNT', '3', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:23.461'),
+('18', 'ACCOUNT', '3', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.479'),
+('19', 'ACCOUNT', '3', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.492'),
+('20', 'ACCOUNT', '3', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:23.526'),
+('21', 'ACCOUNT', '3', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000031', '2026-12-21 05:31:23.643'),
+('22', 'ACCOUNT', '4', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:23.719'),
+('23', 'ACCOUNT', '4', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:23.733'),
+('24', 'ACCOUNT', '4', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:23.764'),
+('25', 'ACCOUNT', '4', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.790'),
+('26', 'ACCOUNT', '4', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:23.802'),
+('27', 'ACCOUNT', '4', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:23.832'),
+('28', 'ACCOUNT', '4', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0011000000049', '2026-12-21 05:31:24.016'),
+('29', 'ACCOUNT', '5', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:24.927'),
+('30', 'ACCOUNT', '5', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:24.944'),
+('31', 'ACCOUNT', '5', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:24.967'),
+('32', 'ACCOUNT', '5', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:24.999'),
+('33', 'ACCOUNT', '5', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:25.015'),
+('34', 'ACCOUNT', '5', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:25.051'),
+('35', 'ACCOUNT', '5', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0013000000011', '2026-12-21 05:31:25.202'),
+('36', 'ACCOUNT', '6', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:25.275'),
+('37', 'ACCOUNT', '6', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:25.289'),
+('38', 'ACCOUNT', '6', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:25.309'),
+('39', 'ACCOUNT', '6', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:25.339'),
+('40', 'ACCOUNT', '6', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:25.352'),
+('41', 'ACCOUNT', '6', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:25.381'),
+('42', 'ACCOUNT', '6', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0013000000029', '2026-12-21 05:31:25.493'),
+('43', 'ACCOUNT', '7', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:25.559'),
+('44', 'ACCOUNT', '7', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:25.573'),
+('45', 'ACCOUNT', '7', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:25.592'),
+('46', 'ACCOUNT', '7', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:25.626'),
+('47', 'ACCOUNT', '7', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:25.637'),
+('48', 'ACCOUNT', '7', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:25.666'),
+('49', 'ACCOUNT', '7', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0012000000013', '2026-12-21 05:31:25.761'),
+('50', 'ACCOUNT', '8', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:25.916'),
+('51', 'ACCOUNT', '8', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:25.941'),
+('52', 'ACCOUNT', '8', 'SUBMITTED', 'MANAGER_PENDING', '4', NULL, '2026-12-21 05:31:25.969'),
+('53', 'ACCOUNT', '8', 'MANAGER_PENDING', 'MANAGER_APPROVED', '3', 'Verified documents (demo)', '2026-12-21 05:31:26.000'),
+('54', 'ACCOUNT', '8', 'MANAGER_APPROVED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:26.011'),
+('55', 'ACCOUNT', '8', 'CEO_PENDING', 'CEO_APPROVED', '2', 'Approved (demo)', '2026-12-21 05:31:26.041'),
+('56', 'ACCOUNT', '8', 'CEO_APPROVED', 'ACCOUNT_CREATED', '2', 'Account 0014000000019', '2026-12-21 05:31:26.111'),
+('57', 'LOAN', '1', NULL, 'DRAFT', '4', NULL, '2026-12-21 05:31:26.241'),
+('58', 'LOAN', '1', 'DRAFT', 'SUBMITTED', '4', NULL, '2026-12-21 05:31:26.272'),
+('59', 'LOAN', '1', 'SUBMITTED', 'UNDER_VERIFICATION', '4', NULL, '2026-12-21 05:31:26.302'),
+('60', 'LOAN', '1', 'UNDER_VERIFICATION', 'VERIFIED', '3', 'Verified documents (demo)', '2026-12-21 05:31:26.340'),
+('61', 'LOAN', '1', 'VERIFIED', 'CEO_PENDING', '3', 'Verified documents (demo)', '2026-12-21 05:31:26.358'),
+('62', 'LOAN', '1', 'CEO_PENDING', 'SANCTIONED', '2', 'Approved (demo)', '2026-12-21 05:31:26.390'),
+('63', 'LOAN', '1', 'SANCTIONED', 'DISBURSED', '3', 'Loan 0016000000014', '2026-12-21 05:31:26.563');
 
 -- accounts (9)
 INSERT INTO `accounts` (`id`, `account_no`, `account_type_id`, `customer_id`, `branch_id`, `status`, `opened_on`, `closed_on`, `minimum_balance`, `created_at`, `updated_at`) VALUES
-('1', '0011000000015', '1', '1', '1', 'ACTIVE', '2026-12-03', NULL, '500.00', '2026-12-03 06:35:01.366', '2026-12-03 06:35:01.366'),
-('2', '0011000000023', '1', '2', '1', 'ACTIVE', '2026-12-03', NULL, '500.00', '2026-12-03 06:35:01.460', '2026-12-03 06:35:01.460'),
-('3', '0011000000031', '1', '3', '1', 'ACTIVE', '2026-12-03', NULL, '500.00', '2026-12-03 06:35:01.550', '2026-12-03 06:35:01.550'),
-('4', '0011000000049', '1', '4', '1', 'ACTIVE', '2026-12-03', NULL, '500.00', '2026-12-03 06:35:01.631', '2026-12-03 06:35:01.631'),
-('5', '0013000000011', '3', '1', '1', 'ACTIVE', '2026-12-03', NULL, '0.00', '2026-12-03 06:35:01.907', '2026-12-03 06:35:01.924'),
-('6', '0013000000029', '3', '2', '1', 'ACTIVE', '2026-12-03', NULL, '0.00', '2026-12-03 06:35:01.988', '2026-12-03 06:35:02.001'),
-('7', '0012000000013', '2', '2', '1', 'ACTIVE', '2026-12-03', NULL, '0.00', '2026-12-03 06:35:02.056', '2026-12-03 06:35:02.056'),
-('8', '0014000000019', '4', '3', '1', 'ACTIVE', '2026-12-03', NULL, '0.00', '2026-12-03 06:35:02.136', '2026-12-03 06:35:02.136'),
-('9', '0016000000014', '6', '4', '1', 'ACTIVE', '2026-12-03', NULL, '0.00', '2026-12-03 06:35:02.239', '2026-12-03 06:35:02.239');
+('1', '0011000000015', '1', '1', '1', 'ACTIVE', '2026-12-21', NULL, '500.00', '2026-12-21 05:31:22.921', '2026-12-21 05:31:22.921'),
+('2', '0011000000023', '1', '2', '1', 'ACTIVE', '2026-12-21', NULL, '500.00', '2026-12-21 05:31:23.269', '2026-12-21 05:31:23.269'),
+('3', '0011000000031', '1', '3', '1', 'ACTIVE', '2026-12-21', NULL, '500.00', '2026-12-21 05:31:23.562', '2026-12-21 05:31:23.562'),
+('4', '0011000000049', '1', '4', '1', 'ACTIVE', '2026-12-21', NULL, '500.00', '2026-12-21 05:31:23.860', '2026-12-21 05:31:23.860'),
+('5', '0013000000011', '3', '1', '1', 'ACTIVE', '2026-12-21', NULL, '0.00', '2026-12-21 05:31:25.102', '2026-12-21 05:31:25.179'),
+('6', '0013000000029', '3', '2', '1', 'ACTIVE', '2026-12-21', NULL, '0.00', '2026-12-21 05:31:25.413', '2026-12-21 05:31:25.478'),
+('7', '0012000000013', '2', '2', '1', 'ACTIVE', '2026-12-21', NULL, '0.00', '2026-12-21 05:31:25.708', '2026-12-21 05:31:25.708'),
+('8', '0014000000019', '4', '3', '1', 'ACTIVE', '2026-12-21', NULL, '0.00', '2026-12-21 05:31:26.086', '2026-12-21 05:31:26.086'),
+('9', '0016000000014', '6', '4', '1', 'ACTIVE', '2026-12-21', NULL, '0.00', '2026-12-21 05:31:26.483', '2026-12-21 05:31:26.483');
 
 -- account_holders (9)
 INSERT INTO `account_holders` (`account_id`, `customer_id`, `holder_type`, `created_at`) VALUES
-('1', '1', 'PRIMARY', '2026-12-03 06:35:01.366'),
-('2', '2', 'PRIMARY', '2026-12-03 06:35:01.460'),
-('3', '3', 'PRIMARY', '2026-12-03 06:35:01.550'),
-('4', '4', 'PRIMARY', '2026-12-03 06:35:01.631'),
-('5', '1', 'PRIMARY', '2026-12-03 06:35:01.907'),
-('6', '2', 'PRIMARY', '2026-12-03 06:35:01.988'),
-('7', '2', 'PRIMARY', '2026-12-03 06:35:02.056'),
-('8', '3', 'PRIMARY', '2026-12-03 06:35:02.136'),
-('9', '4', 'PRIMARY', '2026-12-03 06:35:02.239');
+('1', '1', 'PRIMARY', '2026-12-21 05:31:22.921'),
+('2', '2', 'PRIMARY', '2026-12-21 05:31:23.269'),
+('3', '3', 'PRIMARY', '2026-12-21 05:31:23.562'),
+('4', '4', 'PRIMARY', '2026-12-21 05:31:23.860'),
+('5', '1', 'PRIMARY', '2026-12-21 05:31:25.102'),
+('6', '2', 'PRIMARY', '2026-12-21 05:31:25.413'),
+('7', '2', 'PRIMARY', '2026-12-21 05:31:25.708'),
+('8', '3', 'PRIMARY', '2026-12-21 05:31:26.086'),
+('9', '4', 'PRIMARY', '2026-12-21 05:31:26.483');
 
 -- account_status_history (11)
 INSERT INTO `account_status_history` (`id`, `account_id`, `from_status`, `to_status`, `reason`, `changed_by`, `created_at`) VALUES
-('1', '1', NULL, 'ACTIVE', 'Opened from APP2026000001', '2', '2026-12-03 06:35:01.366'),
-('2', '2', NULL, 'ACTIVE', 'Opened from APP2026000002', '2', '2026-12-03 06:35:01.460'),
-('3', '3', NULL, 'ACTIVE', 'Opened from APP2026000003', '2', '2026-12-03 06:35:01.550'),
-('4', '4', NULL, 'ACTIVE', 'Opened from APP2026000004', '2', '2026-12-03 06:35:01.631'),
-('5', '5', NULL, 'ACTIVE', 'Opened from APP2026000005', '2', '2026-12-03 06:35:01.907'),
-('6', '5', 'PENDING_FUNDING', 'ACTIVE', 'FD funded', '2', '2026-12-03 06:35:01.924'),
-('7', '6', NULL, 'ACTIVE', 'Opened from APP2026000006', '2', '2026-12-03 06:35:01.988'),
-('8', '6', 'PENDING_FUNDING', 'ACTIVE', 'FD funded', '2', '2026-12-03 06:35:02.001'),
-('9', '7', NULL, 'ACTIVE', 'Opened from APP2026000007', '2', '2026-12-03 06:35:02.056'),
-('10', '8', NULL, 'ACTIVE', 'Opened from APP2026000008', '2', '2026-12-03 06:35:02.136'),
-('11', '9', NULL, 'ACTIVE', 'Disbursement of LN2026000001', '3', '2026-12-03 06:35:02.239');
+('1', '1', NULL, 'ACTIVE', 'Opened from APP2026000001', '2', '2026-12-21 05:31:22.921'),
+('2', '2', NULL, 'ACTIVE', 'Opened from APP2026000002', '2', '2026-12-21 05:31:23.269'),
+('3', '3', NULL, 'ACTIVE', 'Opened from APP2026000003', '2', '2026-12-21 05:31:23.562'),
+('4', '4', NULL, 'ACTIVE', 'Opened from APP2026000004', '2', '2026-12-21 05:31:23.860'),
+('5', '5', NULL, 'ACTIVE', 'Opened from APP2026000005', '2', '2026-12-21 05:31:25.102'),
+('6', '5', 'PENDING_FUNDING', 'ACTIVE', 'FD funded', '2', '2026-12-21 05:31:25.184'),
+('7', '6', NULL, 'ACTIVE', 'Opened from APP2026000006', '2', '2026-12-21 05:31:25.413'),
+('8', '6', 'PENDING_FUNDING', 'ACTIVE', 'FD funded', '2', '2026-12-21 05:31:25.481'),
+('9', '7', NULL, 'ACTIVE', 'Opened from APP2026000007', '2', '2026-12-21 05:31:25.708'),
+('10', '8', NULL, 'ACTIVE', 'Opened from APP2026000008', '2', '2026-12-21 05:31:26.086'),
+('11', '9', NULL, 'ACTIVE', 'Disbursement of LN2026000001', '3', '2026-12-21 05:31:26.483');
 
 -- account_balances (9)
 INSERT INTO `account_balances` (`account_id`, `ledger_balance`, `hold_amount`, `last_entry_id`, `version`, `updated_at`) VALUES
-('1', '25000.00', '0.00', '5', '2', '2026-12-03 12:05:01.920'),
-('2', '98000.00', '0.00', '7', '3', '2026-12-03 12:05:02.092'),
-('3', '40000.00', '0.00', '3', '1', '2026-12-03 12:05:01.834'),
-('4', '129000.00', '0.00', '9', '2', '2026-12-03 12:05:02.256'),
-('5', '50000.00', '0.00', '5', '1', '2026-12-03 12:05:01.921'),
-('6', '150000.00', '0.00', '6', '1', '2026-12-03 12:05:01.999'),
-('7', '2000.00', '0.00', '7', '1', '2026-12-03 12:05:02.092'),
-('8', '100.00', '0.00', '8', '1', '2026-12-03 12:05:02.163'),
-('9', '100000.00', '0.00', '9', '1', '2026-12-03 12:05:02.256');
+('1', '25000.00', '0.00', '5', '2', '2026-12-21 11:01:25.166'),
+('2', '98000.00', '0.00', '7', '3', '2026-12-21 11:01:25.874'),
+('3', '40000.00', '0.00', '3', '1', '2026-12-21 11:01:24.743'),
+('4', '129000.00', '0.00', '9', '2', '2026-12-21 11:01:26.558'),
+('5', '50000.00', '0.00', '5', '1', '2026-12-21 11:01:25.168'),
+('6', '150000.00', '0.00', '6', '1', '2026-12-21 11:01:25.469'),
+('7', '2000.00', '0.00', '7', '1', '2026-12-21 11:01:25.877'),
+('8', '100.00', '0.00', '8', '1', '2026-12-21 11:01:26.211'),
+('9', '100000.00', '0.00', '9', '1', '2026-12-21 11:01:26.556');
 
 -- approval_requests (9)
 INSERT INTO `approval_requests` (`id`, `request_no`, `workflow_id`, `entity_type`, `entity_id`, `summary`, `amount`, `status`, `current_step_order`, `maker_user_id`, `fulfilment_status`, `fulfilment_error`, `created_at`, `updated_at`, `completed_at`) VALUES
-('1', 'APR20261203000001', '1', 'ACCOUNT_APPLICATION', '1', 'Saving Account for Demo Customer Asha (C0000001)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.328', '2026-12-03 06:35:01.416', '2026-12-03 06:35:01.354'),
-('2', 'APR20261203000002', '1', 'ACCOUNT_APPLICATION', '2', 'Saving Account for Demo Customer Bhaskar (C0000002)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.433', '2026-12-03 06:35:01.504', '2026-12-03 06:35:01.451'),
-('3', 'APR20261203000003', '1', 'ACCOUNT_APPLICATION', '3', 'Saving Account for Demo Customer Chitra (C0000003)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.520', '2026-12-03 06:35:01.589', '2026-12-03 06:35:01.541'),
-('4', 'APR20261203000004', '1', 'ACCOUNT_APPLICATION', '4', 'Saving Account for Demo Customer Dinesh (C0000004)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.605', '2026-12-03 06:35:01.670', '2026-12-03 06:35:01.623'),
-('5', 'APR20261203000005', '1', 'ACCOUNT_APPLICATION', '5', 'Fixed Deposit for Demo Customer Asha (C0000001)', '50000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.874', '2026-12-03 06:35:01.936', '2026-12-03 06:35:01.896'),
-('6', 'APR20261203000006', '1', 'ACCOUNT_APPLICATION', '6', 'Fixed Deposit for Demo Customer Bhaskar (C0000002)', '150000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:01.957', '2026-12-03 06:35:02.012', '2026-12-03 06:35:01.978'),
-('7', 'APR20261203000007', '1', 'ACCOUNT_APPLICATION', '7', 'Recurring Deposit for Demo Customer Bhaskar (C0000002)', '2000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:02.029', '2026-12-03 06:35:02.074', '2026-12-03 06:35:02.048'),
-('8', 'APR20261203000008', '1', 'ACCOUNT_APPLICATION', '8', 'Daily Deposit for Demo Customer Chitra (C0000003)', '100.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:02.108', '2026-12-03 06:35:02.148', '2026-12-03 06:35:02.127'),
-('9', 'APR20261203000009', '2', 'LOAN_APPLICATION', '1', 'Personal Loan 100000.00 for Demo Customer Dinesh (C0000004)', '100000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-03 06:35:02.183', '2026-12-03 06:35:02.229', '2026-12-03 06:35:02.220');
+('1', 'APR20261221000001', '1', 'ACCOUNT_APPLICATION', '1', 'Saving Account for Demo Customer Asha (C0000001)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:22.771', '2026-12-21 05:31:23.077', '2026-12-21 05:31:22.870'),
+('2', 'APR20261221000002', '1', 'ACCOUNT_APPLICATION', '2', 'Saving Account for Demo Customer Bhaskar (C0000002)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:23.156', '2026-12-21 05:31:23.388', '2026-12-21 05:31:23.242'),
+('3', 'APR20261221000003', '1', 'ACCOUNT_APPLICATION', '3', 'Saving Account for Demo Customer Chitra (C0000003)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:23.450', '2026-12-21 05:31:23.680', '2026-12-21 05:31:23.528'),
+('4', 'APR20261221000004', '1', 'ACCOUNT_APPLICATION', '4', 'Saving Account for Demo Customer Dinesh (C0000004)', NULL, 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:23.745', '2026-12-21 05:31:24.092', '2026-12-21 05:31:23.834'),
+('5', 'APR20261221000005', '1', 'ACCOUNT_APPLICATION', '5', 'Fixed Deposit for Demo Customer Asha (C0000001)', '50000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:24.955', '2026-12-21 05:31:25.231', '2026-12-21 05:31:25.054'),
+('6', 'APR20261221000006', '1', 'ACCOUNT_APPLICATION', '6', 'Fixed Deposit for Demo Customer Bhaskar (C0000002)', '150000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:25.300', '2026-12-21 05:31:25.521', '2026-12-21 05:31:25.382'),
+('7', 'APR20261221000007', '1', 'ACCOUNT_APPLICATION', '7', 'Recurring Deposit for Demo Customer Bhaskar (C0000002)', '2000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:25.584', '2026-12-21 05:31:25.787', '2026-12-21 05:31:25.667'),
+('8', 'APR20261221000008', '1', 'ACCOUNT_APPLICATION', '8', 'Daily Deposit for Demo Customer Chitra (C0000003)', '100.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:25.959', '2026-12-21 05:31:26.140', '2026-12-21 05:31:26.042'),
+('9', 'APR20261221000009', '2', 'LOAN_APPLICATION', '1', 'Personal Loan 100000.00 for Demo Customer Dinesh (C0000004)', '100000.00', 'APPROVED', '2', '4', 'DONE', NULL, '2026-12-21 05:31:26.288', '2026-12-21 05:31:26.425', '2026-12-21 05:31:26.392');
 
 -- approval_actions (27)
 INSERT INTO `approval_actions` (`id`, `approval_request_id`, `step_order`, `action`, `action_by`, `role_code`, `comments`, `previous_status`, `new_status`, `created_at`) VALUES
-('1', '1', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.329'),
-('2', '1', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.338'),
-('3', '1', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.353'),
-('4', '2', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.434'),
-('5', '2', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.440'),
-('6', '2', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.450'),
-('7', '3', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.521'),
-('8', '3', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.527'),
-('9', '3', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.540'),
-('10', '4', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.606'),
-('11', '4', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.611'),
-('12', '4', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.622'),
-('13', '5', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.875'),
-('14', '5', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.885'),
-('15', '5', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.895'),
-('16', '6', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:01.958'),
-('17', '6', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:01.967'),
-('18', '6', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:01.977'),
-('19', '7', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:02.030'),
-('20', '7', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:02.038'),
-('21', '7', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:02.047'),
-('22', '8', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-03 06:35:02.109'),
-('23', '8', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-03 06:35:02.116'),
-('24', '8', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-03 06:35:02.126'),
-('25', '9', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'UNDER_VERIFICATION', '2026-12-03 06:35:02.183'),
-('26', '9', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'UNDER_VERIFICATION', 'VERIFIED', '2026-12-03 06:35:02.192'),
-('27', '9', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'SANCTIONED', '2026-12-03 06:35:02.218');
+('1', '1', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:22.775'),
+('2', '1', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:22.811'),
+('3', '1', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:22.860'),
+('4', '2', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:23.160'),
+('5', '2', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:23.192'),
+('6', '2', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:23.234'),
+('7', '3', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:23.453'),
+('8', '3', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:23.473'),
+('9', '3', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:23.516'),
+('10', '4', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:23.749'),
+('11', '4', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:23.783'),
+('12', '4', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:23.825'),
+('13', '5', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:24.958'),
+('14', '5', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:24.989'),
+('15', '5', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:25.042'),
+('16', '6', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:25.302'),
+('17', '6', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:25.331'),
+('18', '6', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:25.375'),
+('19', '7', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:25.586'),
+('20', '7', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:25.616'),
+('21', '7', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:25.657'),
+('22', '8', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'MANAGER_PENDING', '2026-12-21 05:31:25.962'),
+('23', '8', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'MANAGER_PENDING', 'MANAGER_APPROVED', '2026-12-21 05:31:25.990'),
+('24', '8', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'CEO_APPROVED', '2026-12-21 05:31:26.032'),
+('25', '9', '0', 'SUBMIT', '4', 'MAKER', NULL, 'DRAFT', 'UNDER_VERIFICATION', '2026-12-21 05:31:26.291'),
+('26', '9', '1', 'APPROVE', '3', 'MANAGER', 'Verified documents (demo)', 'UNDER_VERIFICATION', 'VERIFIED', '2026-12-21 05:31:26.326'),
+('27', '9', '2', 'APPROVE', '2', 'SUPER_ADMIN', 'Approved (demo)', 'CEO_PENDING', 'SANCTIONED', '2026-12-21 05:31:26.383');
 
 -- transactions (9)
 INSERT INTO `transactions` (`id`, `txn_no`, `idempotency_key`, `request_hash`, `txn_type`, `channel`, `status`, `amount`, `account_id`, `counter_account_id`, `narration`, `business_date`, `initiated_by`, `approved_by`, `approval_request_id`, `posted_at`, `receipt_no`, `reversal_of_id`, `cash_session_id`, `reference`, `failure_reason`, `created_at`, `updated_at`) VALUES
-('1', 'TXN20261203000001', 'seed-dep-176f8ef3-f28c-4373-b325-7cc31c389fd5', '8e065ff39dac38fdb220e6a30edabe52fe87aab77a1131f793f1cb7dda439e7e', 'CASH_DEPOSIT', 'CASH', 'POSTED', '75000.00', '1', NULL, 'Opening deposit (demo)', '2026-12-03', '5', NULL, NULL, '2026-12-03 06:35:01.783', 'RCT20261203000001', NULL, '1', NULL, NULL, '2026-12-03 06:35:01.785', '2026-12-03 06:35:01.785'),
-('2', 'TXN20261203000002', 'seed-dep-43664bda-470f-4658-8e13-834a5d8bb320', '8d3ce371213646e5936e30732af30fc8ebc0ba85edeb0f9e31771a9ff24c308f', 'CASH_DEPOSIT', 'CASH', 'POSTED', '250000.00', '2', NULL, 'Opening deposit (demo)', '2026-12-03', '5', NULL, NULL, '2026-12-03 06:35:01.810', 'RCT20261203000002', NULL, '1', NULL, NULL, '2026-12-03 06:35:01.812', '2026-12-03 06:35:01.812'),
-('3', 'TXN20261203000003', 'seed-dep-485ef6dd-647f-4f7c-a2df-7b5c4e36e883', '793a97134d3965d42d2b3d1a70def722fd42cd6454d79652eeff49569f32f721', 'CASH_DEPOSIT', 'CASH', 'POSTED', '40000.00', '3', NULL, 'Opening deposit (demo)', '2026-12-03', '5', NULL, NULL, '2026-12-03 06:35:01.827', 'RCT20261203000003', NULL, '1', NULL, NULL, '2026-12-03 06:35:01.829', '2026-12-03 06:35:01.829'),
-('4', 'TXN20261203000004', 'seed-dep-6c4a7255-2292-44ae-87b5-af306dde0199', '992214aae30fe070ff393858b1207272ed3ed1c7a1a133ee2e7eda4a994d6f1a', 'CASH_DEPOSIT', 'CASH', 'POSTED', '30000.00', '4', NULL, 'Opening deposit (demo)', '2026-12-03', '5', NULL, NULL, '2026-12-03 06:35:01.845', 'RCT20261203000004', NULL, '1', NULL, NULL, '2026-12-03 06:35:01.847', '2026-12-03 06:35:01.847'),
-('5', 'TXN20261203000005', 'FD_FUNDING:APP:5', '9598f6c1fa7a3ea995199eef4c695114ec034bc13ff86cf4cf03eb5e2029173a', 'FD_FUNDING', 'TRANSFER', 'POSTED', '50000.00', '5', '1', 'FD funding 0013000000011 from 0011000000015', '2026-12-03', '2', NULL, NULL, '2026-12-03 06:35:01.913', 'RCT20261203000005', NULL, NULL, 'FD:1', NULL, '2026-12-03 06:35:01.915', '2026-12-03 06:35:01.915'),
-('6', 'TXN20261203000006', 'FD_FUNDING:APP:6', '3605979ed4ef242f3c9edb0678ab1cedba82e8af7bc26f286678c96f60dfb7fe', 'FD_FUNDING', 'TRANSFER', 'POSTED', '150000.00', '6', '2', 'FD funding 0013000000029 from 0011000000023', '2026-12-03', '2', NULL, NULL, '2026-12-03 06:35:01.991', 'RCT20261203000006', NULL, NULL, 'FD:2', NULL, '2026-12-03 06:35:01.993', '2026-12-03 06:35:01.993'),
-('7', 'TXN20261203000007', 'seed-rd-1896ccac-ee39-4c87-951b-375f410e29bf', '4b9ed9248dbeb1b484bd9fe74d40c0894e408190cb8caf5d54532586d74ac01f', 'RD_INSTALLMENT', 'TRANSFER', 'POSTED', '2000.00', '7', '2', 'RD 0012000000013 installment(s) 1', '2026-12-03', '6', NULL, NULL, '2026-12-03 06:35:02.084', 'RCT20261203000007', NULL, NULL, 'RD:1', NULL, '2026-12-03 06:35:02.086', '2026-12-03 06:35:02.086'),
-('8', 'TXN20261203000008', 'seed-dd-31782b41-3a08-4af5-8c0e-687ab3f90294', 'f40902fa6c98891383f4492f310db258c033c191f30f6a49940974cdd93ca4fa', 'DD_COLLECTION', 'CASH', 'POSTED', '100.00', '8', NULL, 'Daily deposit collection 0014000000019 for 2026-12-03', '2026-12-03', '6', NULL, NULL, '2026-12-03 06:35:02.156', 'RCT20261203000008', NULL, NULL, 'DD:1', NULL, '2026-12-03 06:35:02.158', '2026-12-03 06:35:02.158'),
-('9', 'TXN20261203000009', 'seed-loan-10d828e9-9bf6-48e3-89f0-621ae569a265', 'a0cbe5cdb908c3147917acd0b0b81d495329ffbea76295bcfe5ae096d358e2d1', 'LOAN_DISBURSEMENT', 'TRANSFER', 'POSTED', '100000.00', '9', '4', 'Loan disbursement 0016000000014 (LN2026000001)', '2026-12-03', '3', NULL, NULL, '2026-12-03 06:35:02.247', 'RCT20261203000009', NULL, NULL, 'LOAN:1', NULL, '2026-12-03 06:35:02.249', '2026-12-03 06:35:02.249');
+('1', 'TXN20261221000001', 'seed-dep-f9d04c8b-a818-4e58-aed2-a0a86ad7927f', '8e065ff39dac38fdb220e6a30edabe52fe87aab77a1131f793f1cb7dda439e7e', 'CASH_DEPOSIT', 'CASH', 'POSTED', '75000.00', '1', NULL, 'Opening deposit (demo)', '2026-12-21', '5', NULL, NULL, '2026-12-21 05:31:24.493', 'RCT20261221000001', NULL, '1', NULL, NULL, '2026-12-21 05:31:24.502', '2026-12-21 05:31:24.502'),
+('2', 'TXN20261221000002', 'seed-dep-d4cd7025-2857-4e4a-9778-87be51a77912', '8d3ce371213646e5936e30732af30fc8ebc0ba85edeb0f9e31771a9ff24c308f', 'CASH_DEPOSIT', 'CASH', 'POSTED', '250000.00', '2', NULL, 'Opening deposit (demo)', '2026-12-21', '5', NULL, NULL, '2026-12-21 05:31:24.607', 'RCT20261221000002', NULL, '1', NULL, NULL, '2026-12-21 05:31:24.612', '2026-12-21 05:31:24.612'),
+('3', 'TXN20261221000003', 'seed-dep-4a4909ef-857f-41ce-85b8-6a1b3c9dd9e0', '793a97134d3965d42d2b3d1a70def722fd42cd6454d79652eeff49569f32f721', 'CASH_DEPOSIT', 'CASH', 'POSTED', '40000.00', '3', NULL, 'Opening deposit (demo)', '2026-12-21', '5', NULL, NULL, '2026-12-21 05:31:24.710', 'RCT20261221000003', NULL, '1', NULL, NULL, '2026-12-21 05:31:24.716', '2026-12-21 05:31:24.716'),
+('4', 'TXN20261221000004', 'seed-dep-5bd20bdd-6d8b-47c9-8353-16516ac58c9f', '992214aae30fe070ff393858b1207272ed3ed1c7a1a133ee2e7eda4a994d6f1a', 'CASH_DEPOSIT', 'CASH', 'POSTED', '30000.00', '4', NULL, 'Opening deposit (demo)', '2026-12-21', '5', NULL, NULL, '2026-12-21 05:31:24.801', 'RCT20261221000004', NULL, '1', NULL, NULL, '2026-12-21 05:31:24.806', '2026-12-21 05:31:24.806'),
+('5', 'TXN20261221000005', 'FD_FUNDING:APP:5', '9598f6c1fa7a3ea995199eef4c695114ec034bc13ff86cf4cf03eb5e2029173a', 'FD_FUNDING', 'TRANSFER', 'POSTED', '50000.00', '5', '1', 'FD funding 0013000000011 from 0011000000015', '2026-12-21', '2', NULL, NULL, '2026-12-21 05:31:25.131', 'RCT20261221000005', NULL, NULL, 'FD:1', NULL, '2026-12-21 05:31:25.137', '2026-12-21 05:31:25.137'),
+('6', 'TXN20261221000006', 'FD_FUNDING:APP:6', '3605979ed4ef242f3c9edb0678ab1cedba82e8af7bc26f286678c96f60dfb7fe', 'FD_FUNDING', 'TRANSFER', 'POSTED', '150000.00', '6', '2', 'FD funding 0013000000029 from 0011000000023', '2026-12-21', '2', NULL, NULL, '2026-12-21 05:31:25.435', 'RCT20261221000006', NULL, NULL, 'FD:2', NULL, '2026-12-21 05:31:25.440', '2026-12-21 05:31:25.440'),
+('7', 'TXN20261221000007', 'seed-rd-2d610314-6a74-4ed7-bbec-0669f18c1813', '4b9ed9248dbeb1b484bd9fe74d40c0894e408190cb8caf5d54532586d74ac01f', 'RD_INSTALLMENT', 'TRANSFER', 'POSTED', '2000.00', '7', '2', 'RD 0012000000013 installment(s) 1', '2026-12-21', '6', NULL, NULL, '2026-12-21 05:31:25.831', 'RCT20261221000007', NULL, NULL, 'RD:1', NULL, '2026-12-21 05:31:25.836', '2026-12-21 05:31:25.836'),
+('8', 'TXN20261221000008', 'seed-dd-bb15b2e0-c6d1-432f-a068-2a074fdf4518', 'f40902fa6c98891383f4492f310db258c033c191f30f6a49940974cdd93ca4fa', 'DD_COLLECTION', 'CASH', 'POSTED', '100.00', '8', NULL, 'Daily deposit collection 0014000000019 for 2026-12-21', '2026-12-21', '6', NULL, NULL, '2026-12-21 05:31:26.182', 'RCT20261221000008', NULL, NULL, 'DD:1', NULL, '2026-12-21 05:31:26.186', '2026-12-21 05:31:26.186'),
+('9', 'TXN20261221000009', 'seed-loan-2df4c14a-9934-4c45-b965-6cea9c3e0b8a', 'a0cbe5cdb908c3147917acd0b0b81d495329ffbea76295bcfe5ae096d358e2d1', 'LOAN_DISBURSEMENT', 'TRANSFER', 'POSTED', '100000.00', '9', '4', 'Loan disbursement 0016000000014 (LN2026000001)', '2026-12-21', '3', NULL, NULL, '2026-12-21 05:31:26.513', 'RCT20261221000009', NULL, NULL, 'LOAN:1', NULL, '2026-12-21 05:31:26.520', '2026-12-21 05:31:26.520');
 
 -- journal_entries (9)
 INSERT INTO `journal_entries` (`id`, `entry_no`, `transaction_id`, `financial_year_id`, `business_date`, `narration`, `total_debit`, `total_credit`, `reversal_of_entry_id`, `posted_by`, `posted_at`) VALUES
-('1', 'JE20261203000001', '1', '1', '2026-12-03', 'CASH_DEPOSIT TXN20261203000001: Opening deposit (demo)', '75000.00', '75000.00', NULL, '5', '2026-12-03 06:35:01.795'),
-('2', 'JE20261203000002', '2', '1', '2026-12-03', 'CASH_DEPOSIT TXN20261203000002: Opening deposit (demo)', '250000.00', '250000.00', NULL, '5', '2026-12-03 06:35:01.817'),
-('3', 'JE20261203000003', '3', '1', '2026-12-03', 'CASH_DEPOSIT TXN20261203000003: Opening deposit (demo)', '40000.00', '40000.00', NULL, '5', '2026-12-03 06:35:01.833'),
-('4', 'JE20261203000004', '4', '1', '2026-12-03', 'CASH_DEPOSIT TXN20261203000004: Opening deposit (demo)', '30000.00', '30000.00', NULL, '5', '2026-12-03 06:35:01.851'),
-('5', 'JE20261203000005', '5', '1', '2026-12-03', 'FD_FUNDING TXN20261203000005: FD funding 0013000000011 from 0011000000015', '50000.00', '50000.00', NULL, '2', '2026-12-03 06:35:01.920'),
-('6', 'JE20261203000006', '6', '1', '2026-12-03', 'FD_FUNDING TXN20261203000006: FD funding 0013000000029 from 0011000000023', '150000.00', '150000.00', NULL, '2', '2026-12-03 06:35:01.998'),
-('7', 'JE20261203000007', '7', '1', '2026-12-03', 'RD_INSTALLMENT TXN20261203000007: RD 0012000000013 installment(s) 1', '2000.00', '2000.00', NULL, '6', '2026-12-03 06:35:02.091'),
-('8', 'JE20261203000008', '8', '1', '2026-12-03', 'DD_COLLECTION TXN20261203000008: Daily deposit collection 0014000000019 for 2026-12-03', '100.00', '100.00', NULL, '6', '2026-12-03 06:35:02.162'),
-('9', 'JE20261203000009', '9', '1', '2026-12-03', 'LOAN_DISBURSEMENT TXN20261203000009: Loan disbursement 0016000000014 (LN2026000001)', '100000.00', '100000.00', NULL, '3', '2026-12-03 06:35:02.255');
+('1', 'JE20261221000001', '1', '1', '2026-12-21', 'CASH_DEPOSIT TXN20261221000001: Opening deposit (demo)', '75000.00', '75000.00', NULL, '5', '2026-12-21 05:31:24.545'),
+('2', 'JE20261221000002', '2', '1', '2026-12-21', 'CASH_DEPOSIT TXN20261221000002: Opening deposit (demo)', '250000.00', '250000.00', NULL, '5', '2026-12-21 05:31:24.641'),
+('3', 'JE20261221000003', '3', '1', '2026-12-21', 'CASH_DEPOSIT TXN20261221000003: Opening deposit (demo)', '40000.00', '40000.00', NULL, '5', '2026-12-21 05:31:24.738'),
+('4', 'JE20261221000004', '4', '1', '2026-12-21', 'CASH_DEPOSIT TXN20261221000004: Opening deposit (demo)', '30000.00', '30000.00', NULL, '5', '2026-12-21 05:31:24.832'),
+('5', 'JE20261221000005', '5', '1', '2026-12-21', 'FD_FUNDING TXN20261221000005: FD funding 0013000000011 from 0011000000015', '50000.00', '50000.00', NULL, '2', '2026-12-21 05:31:25.161'),
+('6', 'JE20261221000006', '6', '1', '2026-12-21', 'FD_FUNDING TXN20261221000006: FD funding 0013000000029 from 0011000000023', '150000.00', '150000.00', NULL, '2', '2026-12-21 05:31:25.463'),
+('7', 'JE20261221000007', '7', '1', '2026-12-21', 'RD_INSTALLMENT TXN20261221000007: RD 0012000000013 installment(s) 1', '2000.00', '2000.00', NULL, '6', '2026-12-21 05:31:25.866'),
+('8', 'JE20261221000008', '8', '1', '2026-12-21', 'DD_COLLECTION TXN20261221000008: Daily deposit collection 0014000000019 for 2026-12-21', '100.00', '100.00', NULL, '6', '2026-12-21 05:31:26.207'),
+('9', 'JE20261221000009', '9', '1', '2026-12-21', 'LOAN_DISBURSEMENT TXN20261221000009: Loan disbursement 0016000000014 (LN2026000001)', '100000.00', '100000.00', NULL, '3', '2026-12-21 05:31:26.551');
 
 -- journal_lines (19)
 INSERT INTO `journal_lines` (`id`, `journal_entry_id`, `line_no`, `ledger_account_id`, `account_id`, `debit`, `credit`, `narration`) VALUES
-('1', '1', '1', '3', NULL, '75000.00', '0.00', 'CASH_DEPOSIT TXN20261203000001: Opening deposit (demo)'),
-('2', '1', '2', '13', '1', '0.00', '75000.00', 'CASH_DEPOSIT TXN20261203000001: Opening deposit (demo)'),
-('3', '2', '1', '3', NULL, '250000.00', '0.00', 'CASH_DEPOSIT TXN20261203000002: Opening deposit (demo)'),
-('4', '2', '2', '13', '2', '0.00', '250000.00', 'CASH_DEPOSIT TXN20261203000002: Opening deposit (demo)'),
-('5', '3', '1', '3', NULL, '40000.00', '0.00', 'CASH_DEPOSIT TXN20261203000003: Opening deposit (demo)'),
-('6', '3', '2', '13', '3', '0.00', '40000.00', 'CASH_DEPOSIT TXN20261203000003: Opening deposit (demo)'),
-('7', '4', '1', '3', NULL, '30000.00', '0.00', 'CASH_DEPOSIT TXN20261203000004: Opening deposit (demo)'),
-('8', '4', '2', '13', '4', '0.00', '30000.00', 'CASH_DEPOSIT TXN20261203000004: Opening deposit (demo)'),
-('9', '5', '1', '13', '1', '50000.00', '0.00', 'FD_FUNDING TXN20261203000005: FD funding 0013000000011 from 0011000000015'),
-('10', '5', '2', '14', '5', '0.00', '50000.00', 'FD_FUNDING TXN20261203000005: FD funding 0013000000011 from 0011000000015'),
-('11', '6', '1', '13', '2', '150000.00', '0.00', 'FD_FUNDING TXN20261203000006: FD funding 0013000000029 from 0011000000023'),
-('12', '6', '2', '14', '6', '0.00', '150000.00', 'FD_FUNDING TXN20261203000006: FD funding 0013000000029 from 0011000000023'),
-('13', '7', '1', '13', '2', '2000.00', '0.00', 'RD_INSTALLMENT TXN20261203000007: RD 0012000000013 installment(s) 1'),
-('14', '7', '2', '15', '7', '0.00', '2000.00', 'RD_INSTALLMENT TXN20261203000007: RD 0012000000013 installment(s) 1'),
+('1', '1', '1', '3', NULL, '75000.00', '0.00', 'CASH_DEPOSIT TXN20261221000001: Opening deposit (demo)'),
+('2', '1', '2', '13', '1', '0.00', '75000.00', 'CASH_DEPOSIT TXN20261221000001: Opening deposit (demo)'),
+('3', '2', '1', '3', NULL, '250000.00', '0.00', 'CASH_DEPOSIT TXN20261221000002: Opening deposit (demo)'),
+('4', '2', '2', '13', '2', '0.00', '250000.00', 'CASH_DEPOSIT TXN20261221000002: Opening deposit (demo)'),
+('5', '3', '1', '3', NULL, '40000.00', '0.00', 'CASH_DEPOSIT TXN20261221000003: Opening deposit (demo)'),
+('6', '3', '2', '13', '3', '0.00', '40000.00', 'CASH_DEPOSIT TXN20261221000003: Opening deposit (demo)'),
+('7', '4', '1', '3', NULL, '30000.00', '0.00', 'CASH_DEPOSIT TXN20261221000004: Opening deposit (demo)'),
+('8', '4', '2', '13', '4', '0.00', '30000.00', 'CASH_DEPOSIT TXN20261221000004: Opening deposit (demo)'),
+('9', '5', '1', '13', '1', '50000.00', '0.00', 'FD_FUNDING TXN20261221000005: FD funding 0013000000011 from 0011000000015'),
+('10', '5', '2', '14', '5', '0.00', '50000.00', 'FD_FUNDING TXN20261221000005: FD funding 0013000000011 from 0011000000015'),
+('11', '6', '1', '13', '2', '150000.00', '0.00', 'FD_FUNDING TXN20261221000006: FD funding 0013000000029 from 0011000000023'),
+('12', '6', '2', '14', '6', '0.00', '150000.00', 'FD_FUNDING TXN20261221000006: FD funding 0013000000029 from 0011000000023'),
+('13', '7', '1', '13', '2', '2000.00', '0.00', 'RD_INSTALLMENT TXN20261221000007: RD 0012000000013 installment(s) 1'),
+('14', '7', '2', '15', '7', '0.00', '2000.00', 'RD_INSTALLMENT TXN20261221000007: RD 0012000000013 installment(s) 1'),
 ('15', '8', '1', '8', NULL, '100.00', '0.00', 'Agent 5 collection'),
-('16', '8', '2', '16', '8', '0.00', '100.00', 'DD_COLLECTION TXN20261203000008: Daily deposit collection 0014000000019 for 2026-12-03'),
-('17', '9', '1', '10', '9', '100000.00', '0.00', 'LOAN_DISBURSEMENT TXN20261203000009: Loan disbursement 0016000000014 (LN2026000001)'),
-('18', '9', '2', '13', '4', '0.00', '99000.00', 'LOAN_DISBURSEMENT TXN20261203000009: Loan disbursement 0016000000014 (LN2026000001)'),
+('16', '8', '2', '16', '8', '0.00', '100.00', 'DD_COLLECTION TXN20261221000008: Daily deposit collection 0014000000019 for 2026-12-21'),
+('17', '9', '1', '10', '9', '100000.00', '0.00', 'LOAN_DISBURSEMENT TXN20261221000009: Loan disbursement 0016000000014 (LN2026000001)'),
+('18', '9', '2', '13', '4', '0.00', '99000.00', 'LOAN_DISBURSEMENT TXN20261221000009: Loan disbursement 0016000000014 (LN2026000001)'),
 ('19', '9', '3', '27', NULL, '0.00', '1000.00', 'Processing fee');
 
 -- number_sequences (15)
 INSERT INTO `number_sequences` (`name`, `next_value`, `updated_at`) VALUES
-('ACCOUNT-001-10', '5', '2026-12-03 12:05:01.630'),
-('ACCOUNT-001-20', '2', '2026-12-03 12:05:02.056'),
-('ACCOUNT-001-30', '3', '2026-12-03 12:05:01.987'),
-('ACCOUNT-001-40', '2', '2026-12-03 12:05:02.135'),
-('ACCOUNT-001-60', '2', '2026-12-03 12:05:02.238'),
-('APP-2026', '9', '2026-12-03 12:05:02.100'),
-('APR-20261203', '10', '2026-12-03 12:05:02.182'),
-('CUSTOMER', '5', '2026-12-03 12:05:01.276'),
-('EMPLOYEE', '7', '2026-12-03 12:05:01.221'),
-('JE-20261203', '10', '2026-12-03 12:05:02.255'),
-('LEAD', '3', '2026-12-03 12:05:02.273'),
-('LN-2026', '2', '2026-12-03 12:05:02.171'),
-('RCT-20261203', '10', '2026-12-03 12:05:02.248'),
-('SERVICE_REQUEST', '2', '2026-12-03 12:05:02.275'),
-('TXN-20261203', '10', '2026-12-03 12:05:02.248');
+('ACCOUNT-001-10', '5', '2026-12-21 11:01:23.859'),
+('ACCOUNT-001-20', '2', '2026-12-21 11:01:25.706'),
+('ACCOUNT-001-30', '3', '2026-12-21 11:01:25.411'),
+('ACCOUNT-001-40', '2', '2026-12-21 11:01:26.083'),
+('ACCOUNT-001-60', '2', '2026-12-21 11:01:26.477'),
+('APP-2026', '9', '2026-12-21 11:01:25.908'),
+('APR-20261221', '10', '2026-12-21 11:01:26.285'),
+('CUSTOMER', '5', '2026-12-21 11:01:22.605'),
+('EMPLOYEE', '7', '2026-12-21 11:01:22.422'),
+('JE-20261221', '10', '2026-12-21 11:01:26.549'),
+('LEAD', '3', '2026-12-21 11:01:26.611'),
+('LN-2026', '2', '2026-12-21 11:01:26.234'),
+('RCT-20261221', '10', '2026-12-21 11:01:26.517'),
+('SERVICE_REQUEST', '2', '2026-12-21 11:01:26.622'),
+('TXN-20261221', '10', '2026-12-21 11:01:26.511');
 
 -- fd_accounts (2)
-INSERT INTO `fd_accounts` (`id`, `account_id`, `scheme_id`, `principal`, `interest_rate`, `compounding`, `start_date`, `tenure_months`, `maturity_date`, `maturity_amount`, `payout_account_id`, `auto_renew`, `status`, `closed_on`, `interest_paid`, `closure_amount`, `renewed_from_id`) VALUES
-('1', '5', '1', '50000.00', '7.5000', 'QUARTERLY', '2026-12-03', '24', '2028-12-03', '58011.08', '1', '0', 'ACTIVE', NULL, NULL, NULL, NULL),
-('2', '6', '1', '150000.00', '8.0000', 'QUARTERLY', '2026-12-03', '36', '2029-12-03', '190236.27', '2', '0', 'ACTIVE', NULL, NULL, NULL, NULL);
+INSERT INTO `fd_accounts` (`id`, `account_id`, `scheme_id`, `principal`, `interest_rate`, `compounding`, `start_date`, `tenure_months`, `maturity_date`, `maturity_amount`, `payout_account_id`, `auto_renew`, `status`, `closed_on`, `interest_paid`, `closure_amount`, `renewed_from_id`, `sourced_by_employee_id`) VALUES
+('1', '5', '1', '50000.00', '7.5000', 'QUARTERLY', '2026-12-21', '24', '2028-12-21', '58011.08', '1', '0', 'ACTIVE', NULL, NULL, NULL, NULL, NULL),
+('2', '6', '1', '150000.00', '8.0000', 'QUARTERLY', '2026-12-21', '36', '2029-12-21', '190236.27', '2', '0', 'ACTIVE', NULL, NULL, NULL, NULL, NULL);
 
 -- rd_accounts (1)
 INSERT INTO `rd_accounts` (`id`, `account_id`, `scheme_id`, `installment_amount`, `interest_rate`, `compounding`, `tenure_months`, `start_date`, `maturity_date`, `expected_maturity`, `status`, `closed_on`, `interest_paid`, `closure_amount`) VALUES
-('1', '7', '1', '2000.00', '7.0000', 'QUARTERLY', '12', '2026-12-03', '2027-12-03', '24924.26', 'ACTIVE', NULL, NULL, NULL);
+('1', '7', '1', '2000.00', '7.0000', 'QUARTERLY', '12', '2026-12-21', '2027-12-21', '24924.26', 'ACTIVE', NULL, NULL, NULL);
 
 -- rd_installments (12)
 INSERT INTO `rd_installments` (`id`, `rd_account_id`, `installment_no`, `due_date`, `amount`, `paid_amount`, `penalty_amount`, `paid_on`, `status`, `transaction_id`) VALUES
-('1', '1', '1', '2026-12-03', '2000.00', '2000.00', '0.00', '2026-12-03', 'PAID', '7'),
-('2', '1', '2', '2027-01-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('3', '1', '3', '2027-02-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('4', '1', '4', '2027-03-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('5', '1', '5', '2027-04-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('6', '1', '6', '2027-05-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('7', '1', '7', '2027-06-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('8', '1', '8', '2027-07-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('9', '1', '9', '2027-08-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('10', '1', '10', '2027-09-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('11', '1', '11', '2027-10-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
-('12', '1', '12', '2027-11-03', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL);
+('1', '1', '1', '2026-12-21', '2000.00', '2000.00', '0.00', '2026-12-21', 'PAID', '7'),
+('2', '1', '2', '2027-01-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('3', '1', '3', '2027-02-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('4', '1', '4', '2027-03-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('5', '1', '5', '2027-04-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('6', '1', '6', '2027-05-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('7', '1', '7', '2027-06-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('8', '1', '8', '2027-07-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('9', '1', '9', '2027-08-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('10', '1', '10', '2027-09-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('11', '1', '11', '2027-10-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL),
+('12', '1', '12', '2027-11-21', '2000.00', '0.00', '0.00', NULL, 'DUE', NULL);
 
 -- daily_deposit_accounts (1)
 INSERT INTO `daily_deposit_accounts` (`id`, `account_id`, `scheme_id`, `daily_amount`, `interest_rate`, `agent_employee_id`, `collection_days`, `start_date`, `maturity_date`, `status`, `closed_on`, `interest_paid`, `closure_amount`) VALUES
-('1', '8', '1', '100.00', '4.0000', '5', 'WORKING_DAYS', '2026-12-03', '2027-12-03', 'ACTIVE', NULL, NULL, NULL);
+('1', '8', '1', '100.00', '4.0000', '5', 'WORKING_DAYS', '2026-12-21', '2027-12-21', 'ACTIVE', NULL, NULL, NULL);
 
 -- deposit_collection_entries (1)
 INSERT INTO `deposit_collection_entries` (`id`, `dd_account_id`, `collection_date`, `amount`, `agent_employee_id`, `transaction_id`, `status`, `created_at`) VALUES
-('1', '1', '2026-12-03', '100.00', '5', '8', 'COLLECTED', '2026-12-03 06:35:02.164');
+('1', '1', '2026-12-21', '100.00', '5', '8', 'COLLECTED', '2026-12-21 05:31:26.213');
 
 -- chit_groups (1)
 INSERT INTO `chit_groups` (`id`, `group_code`, `scheme_id`, `start_date`, `auction_day`, `status`, `created_at`) VALUES
-('1', 'DEMO-G1', '1', '2027-01-01', '10', 'FORMING', '2026-12-03 06:35:02.267');
+('1', 'DEMO-G1', '1', '2027-01-01', '10', 'FORMING', '2026-12-21 05:31:26.592');
 
 -- loan_applications (1)
 INSERT INTO `loan_applications` (`id`, `application_no`, `customer_id`, `scheme_id`, `channel`, `amount_requested`, `tenure_months`, `purpose`, `monthly_income`, `disbursement_account_id`, `status`, `verification_notes`, `sanctioned_amount`, `sanctioned_rate`, `sanctioned_tenure`, `approval_request_id`, `rejection_reason`, `created_by`, `submitted_at`, `created_at`, `updated_at`) VALUES
-('1', 'LN2026000001', '4', '1', 'BRANCH', '100000.00', '24', 'Home repairs (demo)', '30000.00', '4', 'DISBURSED', NULL, '100000.00', '12.0000', '24', '9', NULL, '4', '2026-12-03 06:35:02.178', '2026-12-03 06:35:02.172', '2026-12-03 06:35:02.257');
+('1', 'LN2026000001', '4', '1', 'BRANCH', '100000.00', '24', 'Home repairs (demo)', '30000.00', '4', 'DISBURSED', NULL, '100000.00', '12.0000', '24', '9', NULL, '4', '2026-12-21 05:31:26.264', '2026-12-21 05:31:26.236', '2026-12-21 05:31:26.560');
 
 -- loan_guarantors (2)
 INSERT INTO `loan_guarantors` (`id`, `loan_application_id`, `customer_id`, `full_name`, `mobile`, `relationship`, `address`, `monthly_income`, `status`, `created_at`) VALUES
-('1', '1', '1', 'Demo Customer Asha', '9000000001', 'FRIEND', NULL, NULL, 'VERIFIED', '2026-12-03 06:35:02.172'),
-('2', '1', '3', 'Demo Customer Chitra', '9000000003', 'COLLEAGUE', NULL, NULL, 'VERIFIED', '2026-12-03 06:35:02.172');
+('1', '1', '1', 'Demo Customer Asha', '9000000001', 'FRIEND', NULL, NULL, 'VERIFIED', '2026-12-21 05:31:26.236'),
+('2', '1', '3', 'Demo Customer Chitra', '9000000003', 'COLLEAGUE', NULL, NULL, 'VERIFIED', '2026-12-21 05:31:26.236');
 
 -- loans (1)
 INSERT INTO `loans` (`id`, `account_id`, `application_id`, `scheme_id`, `principal`, `interest_rate`, `interest_method`, `tenure_months`, `emi_amount`, `processing_fee`, `disbursed_on`, `first_emi_date`, `disbursement_account_id`, `status`, `closed_on`) VALUES
-('1', '9', '1', '1', '100000.00', '12.0000', 'REDUCING_BALANCE', '24', '4707.35', '1000.00', '2026-12-03', '2027-01-03', '4', 'ACTIVE', NULL);
+('1', '9', '1', '1', '100000.00', '12.0000', 'REDUCING_BALANCE', '24', '4707.35', '1000.00', '2026-12-21', '2027-01-21', '4', 'ACTIVE', NULL);
 
 -- loan_repayment_schedules (24)
 INSERT INTO `loan_repayment_schedules` (`id`, `loan_id`, `installment_no`, `due_date`, `opening_principal`, `emi_amount`, `principal_component`, `interest_component`, `closing_principal`, `paid_principal`, `paid_interest`, `paid_penalty`, `status`, `paid_on`) VALUES
-('1', '1', '1', '2027-01-03', '100000.00', '4707.35', '3707.35', '1000.00', '96292.65', '0.00', '0.00', '0.00', 'DUE', NULL),
-('2', '1', '2', '2027-02-03', '96292.65', '4707.35', '3744.42', '962.93', '92548.23', '0.00', '0.00', '0.00', 'DUE', NULL),
-('3', '1', '3', '2027-03-03', '92548.23', '4707.35', '3781.87', '925.48', '88766.36', '0.00', '0.00', '0.00', 'DUE', NULL),
-('4', '1', '4', '2027-04-03', '88766.36', '4707.35', '3819.69', '887.66', '84946.67', '0.00', '0.00', '0.00', 'DUE', NULL),
-('5', '1', '5', '2027-05-03', '84946.67', '4707.35', '3857.88', '849.47', '81088.79', '0.00', '0.00', '0.00', 'DUE', NULL),
-('6', '1', '6', '2027-06-03', '81088.79', '4707.35', '3896.46', '810.89', '77192.33', '0.00', '0.00', '0.00', 'DUE', NULL),
-('7', '1', '7', '2027-07-03', '77192.33', '4707.35', '3935.43', '771.92', '73256.90', '0.00', '0.00', '0.00', 'DUE', NULL),
-('8', '1', '8', '2027-08-03', '73256.90', '4707.35', '3974.78', '732.57', '69282.12', '0.00', '0.00', '0.00', 'DUE', NULL),
-('9', '1', '9', '2027-09-03', '69282.12', '4707.35', '4014.53', '692.82', '65267.59', '0.00', '0.00', '0.00', 'DUE', NULL),
-('10', '1', '10', '2027-10-03', '65267.59', '4707.35', '4054.67', '652.68', '61212.92', '0.00', '0.00', '0.00', 'DUE', NULL),
-('11', '1', '11', '2027-11-03', '61212.92', '4707.35', '4095.22', '612.13', '57117.70', '0.00', '0.00', '0.00', 'DUE', NULL),
-('12', '1', '12', '2027-12-03', '57117.70', '4707.35', '4136.17', '571.18', '52981.53', '0.00', '0.00', '0.00', 'DUE', NULL),
-('13', '1', '13', '2028-01-03', '52981.53', '4707.35', '4177.53', '529.82', '48804.00', '0.00', '0.00', '0.00', 'DUE', NULL),
-('14', '1', '14', '2028-02-03', '48804.00', '4707.35', '4219.31', '488.04', '44584.69', '0.00', '0.00', '0.00', 'DUE', NULL),
-('15', '1', '15', '2028-03-03', '44584.69', '4707.35', '4261.50', '445.85', '40323.19', '0.00', '0.00', '0.00', 'DUE', NULL),
-('16', '1', '16', '2028-04-03', '40323.19', '4707.35', '4304.12', '403.23', '36019.07', '0.00', '0.00', '0.00', 'DUE', NULL),
-('17', '1', '17', '2028-05-03', '36019.07', '4707.35', '4347.16', '360.19', '31671.91', '0.00', '0.00', '0.00', 'DUE', NULL),
-('18', '1', '18', '2028-06-03', '31671.91', '4707.35', '4390.63', '316.72', '27281.28', '0.00', '0.00', '0.00', 'DUE', NULL),
-('19', '1', '19', '2028-07-03', '27281.28', '4707.35', '4434.54', '272.81', '22846.74', '0.00', '0.00', '0.00', 'DUE', NULL),
-('20', '1', '20', '2028-08-03', '22846.74', '4707.35', '4478.88', '228.47', '18367.86', '0.00', '0.00', '0.00', 'DUE', NULL),
-('21', '1', '21', '2028-09-03', '18367.86', '4707.35', '4523.67', '183.68', '13844.19', '0.00', '0.00', '0.00', 'DUE', NULL),
-('22', '1', '22', '2028-10-03', '13844.19', '4707.35', '4568.91', '138.44', '9275.28', '0.00', '0.00', '0.00', 'DUE', NULL),
-('23', '1', '23', '2028-11-03', '9275.28', '4707.35', '4614.60', '92.75', '4660.68', '0.00', '0.00', '0.00', 'DUE', NULL),
-('24', '1', '24', '2028-12-03', '4660.68', '4707.29', '4660.68', '46.61', '0.00', '0.00', '0.00', '0.00', 'DUE', NULL);
+('1', '1', '1', '2027-01-21', '100000.00', '4707.35', '3707.35', '1000.00', '96292.65', '0.00', '0.00', '0.00', 'DUE', NULL),
+('2', '1', '2', '2027-02-21', '96292.65', '4707.35', '3744.42', '962.93', '92548.23', '0.00', '0.00', '0.00', 'DUE', NULL),
+('3', '1', '3', '2027-03-21', '92548.23', '4707.35', '3781.87', '925.48', '88766.36', '0.00', '0.00', '0.00', 'DUE', NULL),
+('4', '1', '4', '2027-04-21', '88766.36', '4707.35', '3819.69', '887.66', '84946.67', '0.00', '0.00', '0.00', 'DUE', NULL),
+('5', '1', '5', '2027-05-21', '84946.67', '4707.35', '3857.88', '849.47', '81088.79', '0.00', '0.00', '0.00', 'DUE', NULL),
+('6', '1', '6', '2027-06-21', '81088.79', '4707.35', '3896.46', '810.89', '77192.33', '0.00', '0.00', '0.00', 'DUE', NULL),
+('7', '1', '7', '2027-07-21', '77192.33', '4707.35', '3935.43', '771.92', '73256.90', '0.00', '0.00', '0.00', 'DUE', NULL),
+('8', '1', '8', '2027-08-21', '73256.90', '4707.35', '3974.78', '732.57', '69282.12', '0.00', '0.00', '0.00', 'DUE', NULL),
+('9', '1', '9', '2027-09-21', '69282.12', '4707.35', '4014.53', '692.82', '65267.59', '0.00', '0.00', '0.00', 'DUE', NULL),
+('10', '1', '10', '2027-10-21', '65267.59', '4707.35', '4054.67', '652.68', '61212.92', '0.00', '0.00', '0.00', 'DUE', NULL),
+('11', '1', '11', '2027-11-21', '61212.92', '4707.35', '4095.22', '612.13', '57117.70', '0.00', '0.00', '0.00', 'DUE', NULL),
+('12', '1', '12', '2027-12-21', '57117.70', '4707.35', '4136.17', '571.18', '52981.53', '0.00', '0.00', '0.00', 'DUE', NULL),
+('13', '1', '13', '2028-01-21', '52981.53', '4707.35', '4177.53', '529.82', '48804.00', '0.00', '0.00', '0.00', 'DUE', NULL),
+('14', '1', '14', '2028-02-21', '48804.00', '4707.35', '4219.31', '488.04', '44584.69', '0.00', '0.00', '0.00', 'DUE', NULL),
+('15', '1', '15', '2028-03-21', '44584.69', '4707.35', '4261.50', '445.85', '40323.19', '0.00', '0.00', '0.00', 'DUE', NULL),
+('16', '1', '16', '2028-04-21', '40323.19', '4707.35', '4304.12', '403.23', '36019.07', '0.00', '0.00', '0.00', 'DUE', NULL),
+('17', '1', '17', '2028-05-21', '36019.07', '4707.35', '4347.16', '360.19', '31671.91', '0.00', '0.00', '0.00', 'DUE', NULL),
+('18', '1', '18', '2028-06-21', '31671.91', '4707.35', '4390.63', '316.72', '27281.28', '0.00', '0.00', '0.00', 'DUE', NULL),
+('19', '1', '19', '2028-07-21', '27281.28', '4707.35', '4434.54', '272.81', '22846.74', '0.00', '0.00', '0.00', 'DUE', NULL),
+('20', '1', '20', '2028-08-21', '22846.74', '4707.35', '4478.88', '228.47', '18367.86', '0.00', '0.00', '0.00', 'DUE', NULL),
+('21', '1', '21', '2028-09-21', '18367.86', '4707.35', '4523.67', '183.68', '13844.19', '0.00', '0.00', '0.00', 'DUE', NULL),
+('22', '1', '22', '2028-10-21', '13844.19', '4707.35', '4568.91', '138.44', '9275.28', '0.00', '0.00', '0.00', 'DUE', NULL),
+('23', '1', '23', '2028-11-21', '9275.28', '4707.35', '4614.60', '92.75', '4660.68', '0.00', '0.00', '0.00', 'DUE', NULL),
+('24', '1', '24', '2028-12-21', '4660.68', '4707.29', '4660.68', '46.61', '0.00', '0.00', '0.00', '0.00', 'DUE', NULL);
 
 -- cash_sessions (1)
 INSERT INTO `cash_sessions` (`id`, `cash_register_id`, `cashier_user_id`, `business_date`, `opening_balance`, `expected_closing`, `actual_closing`, `difference`, `denominations`, `status`, `opened_at`, `closed_at`, `verified_by`, `verified_at`, `remarks`) VALUES
-('1', '1', '5', '2026-12-03', '100000.00', NULL, NULL, NULL, NULL, 'OPEN', '2026-12-03 06:35:01.776', NULL, NULL, NULL, NULL);
+('1', '1', '5', '2026-12-21', '100000.00', NULL, NULL, NULL, NULL, 'OPEN', '2026-12-21 05:31:24.427', NULL, NULL, NULL, NULL);
 
 -- cash_movements (4)
 INSERT INTO `cash_movements` (`id`, `cash_session_id`, `transaction_id`, `direction`, `amount`, `created_at`) VALUES
-('1', '1', '1', 'IN', '75000.00', '2026-12-03 06:35:01.800'),
-('2', '1', '2', 'IN', '250000.00', '2026-12-03 06:35:01.819'),
-('3', '1', '3', 'IN', '40000.00', '2026-12-03 06:35:01.835'),
-('4', '1', '4', 'IN', '30000.00', '2026-12-03 06:35:01.853');
+('1', '1', '1', 'IN', '75000.00', '2026-12-21 05:31:24.555'),
+('2', '1', '2', 'IN', '250000.00', '2026-12-21 05:31:24.656'),
+('3', '1', '3', 'IN', '40000.00', '2026-12-21 05:31:24.748'),
+('4', '1', '4', 'IN', '30000.00', '2026-12-21 05:31:24.844');
 
 -- leads (2)
 INSERT INTO `leads` (`id`, `lead_no`, `full_name`, `mobile`, `email`, `source`, `product_interest`, `status`, `assigned_to`, `converted_customer_id`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
-('1', 'L000001', 'Demo Lead Ganesh', '9000000100', NULL, 'WALK_IN', 'LOAN', 'NEW', '6', NULL, NULL, '7', '2026-12-03 06:35:02.270', '2026-12-03 06:35:02.270'),
-('2', 'L000002', 'Demo Lead Hema', '9000000101', NULL, 'WALK_IN', 'FD', 'NEW', '6', NULL, NULL, '7', '2026-12-03 06:35:02.273', '2026-12-03 06:35:02.273');
+('1', 'L000001', 'Demo Lead Ganesh', '9000000100', NULL, 'WALK_IN', 'LOAN', 'NEW', '6', NULL, NULL, '7', '2026-12-21 05:31:26.602', '2026-12-21 05:31:26.602'),
+('2', 'L000002', 'Demo Lead Hema', '9000000101', NULL, 'WALK_IN', 'FD', 'NEW', '6', NULL, NULL, '7', '2026-12-21 05:31:26.612', '2026-12-21 05:31:26.612');
 
 -- service_requests (1)
 INSERT INTO `service_requests` (`id`, `request_no`, `customer_id`, `category`, `subject`, `description`, `status`, `assigned_to`, `resolution`, `created_at`, `updated_at`, `resolved_at`) VALUES
-('1', 'SR0000001', '1', 'CHEQUE_BOOK', 'Cheque book request (demo)', 'Synthetic request created by the seed script.', 'OPEN', NULL, NULL, '2026-12-03 06:35:02.275', '2026-12-03 06:35:02.275', NULL);
+('1', 'SR0000001', '1', 'CHEQUE_BOOK', 'Cheque book request (demo)', 'Synthetic request created by the seed script.', 'OPEN', NULL, NULL, '2026-12-21 05:31:26.623', '2026-12-21 05:31:26.623', NULL);
 
 -- notifications (18)
 INSERT INTO `notifications` (`id`, `user_id`, `event_code`, `params`, `read_at`, `created_at`) VALUES
-('1', '8', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000015","product":"Saving Account"}', NULL, '2026-12-03 06:35:01.409'),
-('2', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000023","product":"Saving Account"}', NULL, '2026-12-03 06:35:01.499'),
-('3', '10', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000031","product":"Saving Account"}', NULL, '2026-12-03 06:35:01.585'),
-('4', '11', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000049","product":"Saving Account"}', NULL, '2026-12-03 06:35:01.665'),
-('5', '8', 'TXN_CREDIT', '{"accountNo":"0011000000015","amount":"75000.00","txnNo":"TXN20261203000001","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-03 06:35:01.803'),
-('6', '9', 'TXN_CREDIT', '{"accountNo":"0011000000023","amount":"250000.00","txnNo":"TXN20261203000002","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-03 06:35:01.821'),
-('7', '10', 'TXN_CREDIT', '{"accountNo":"0011000000031","amount":"40000.00","txnNo":"TXN20261203000003","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-03 06:35:01.838'),
-('8', '11', 'TXN_CREDIT', '{"accountNo":"0011000000049","amount":"30000.00","txnNo":"TXN20261203000004","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-03 06:35:01.856'),
-('9', '8', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000005"}', NULL, '2026-12-03 06:35:01.881'),
-('10', '8', 'ACCOUNT_ACTIVATED', '{"accountNo":"0013000000011","product":"Fixed Deposit"}', NULL, '2026-12-03 06:35:01.932'),
-('11', '9', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000006"}', NULL, '2026-12-03 06:35:01.964'),
-('12', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0013000000029","product":"Fixed Deposit"}', NULL, '2026-12-03 06:35:02.009'),
-('13', '9', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000007"}', NULL, '2026-12-03 06:35:02.035'),
-('14', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0012000000013","product":"Recurring Deposit"}', NULL, '2026-12-03 06:35:02.070'),
-('15', '10', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000008"}', NULL, '2026-12-03 06:35:02.113'),
-('16', '10', 'ACCOUNT_ACTIVATED', '{"accountNo":"0014000000019","product":"Daily Deposit"}', NULL, '2026-12-03 06:35:02.144'),
-('17', '11', 'LOAN_SANCTIONED', '{"applicationNo":"LN2026000001","amount":"100000.00"}', NULL, '2026-12-03 06:35:02.225'),
-('18', '11', 'LOAN_DISBURSED', '{"accountNo":"0016000000014","amount":"100000.00","emi":"4707.35"}', NULL, '2026-12-03 06:35:02.261');
+('1', '8', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000015","product":"Saving Account"}', NULL, '2026-12-21 05:31:23.057'),
+('2', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000023","product":"Saving Account"}', NULL, '2026-12-21 05:31:23.375'),
+('3', '10', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000031","product":"Saving Account"}', NULL, '2026-12-21 05:31:23.663'),
+('4', '11', 'ACCOUNT_ACTIVATED', '{"accountNo":"0011000000049","product":"Saving Account"}', NULL, '2026-12-21 05:31:24.060'),
+('5', '8', 'TXN_CREDIT', '{"accountNo":"0011000000015","amount":"75000.00","txnNo":"TXN20261221000001","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-21 05:31:24.568'),
+('6', '9', 'TXN_CREDIT', '{"accountNo":"0011000000023","amount":"250000.00","txnNo":"TXN20261221000002","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-21 05:31:24.676'),
+('7', '10', 'TXN_CREDIT', '{"accountNo":"0011000000031","amount":"40000.00","txnNo":"TXN20261221000003","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-21 05:31:24.760'),
+('8', '11', 'TXN_CREDIT', '{"accountNo":"0011000000049","amount":"30000.00","txnNo":"TXN20261221000004","txnType":"CASH_DEPOSIT"}', NULL, '2026-12-21 05:31:24.857'),
+('9', '8', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000005"}', NULL, '2026-12-21 05:31:24.979'),
+('10', '8', 'ACCOUNT_ACTIVATED', '{"accountNo":"0013000000011","product":"Fixed Deposit"}', NULL, '2026-12-21 05:31:25.214'),
+('11', '9', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000006"}', NULL, '2026-12-21 05:31:25.321'),
+('12', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0013000000029","product":"Fixed Deposit"}', NULL, '2026-12-21 05:31:25.505'),
+('13', '9', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000007"}', NULL, '2026-12-21 05:31:25.605'),
+('14', '9', 'ACCOUNT_ACTIVATED', '{"accountNo":"0012000000013","product":"Recurring Deposit"}', NULL, '2026-12-21 05:31:25.775'),
+('15', '10', 'APPLICATION_SUBMITTED', '{"applicationNo":"APP2026000008"}', NULL, '2026-12-21 05:31:25.981'),
+('16', '10', 'ACCOUNT_ACTIVATED', '{"accountNo":"0014000000019","product":"Daily Deposit"}', NULL, '2026-12-21 05:31:26.123'),
+('17', '11', 'LOAN_SANCTIONED', '{"applicationNo":"LN2026000001","amount":"100000.00"}', NULL, '2026-12-21 05:31:26.406'),
+('18', '11', 'LOAN_DISBURSED', '{"accountNo":"0016000000014","amount":"100000.00","emi":"4707.35"}', NULL, '2026-12-21 05:31:26.574');
 
 -- notification_delivery_logs (28)
 INSERT INTO `notification_delivery_logs` (`id`, `notification_id`, `channel`, `recipient_mask`, `provider`, `status`, `error`, `created_at`) VALUES
-('1', '1', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-03 06:35:01.412'),
-('2', '1', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.414'),
-('3', '2', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-03 06:35:01.501'),
-('4', '2', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.503'),
-('5', '3', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-03 06:35:01.587'),
-('6', '3', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.588'),
-('7', '4', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-03 06:35:01.667'),
-('8', '4', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.668'),
-('9', '5', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-03 06:35:01.805'),
-('10', '5', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.806'),
-('11', '6', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-03 06:35:01.822'),
-('12', '6', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.823'),
-('13', '7', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-03 06:35:01.840'),
-('14', '7', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.841'),
-('15', '8', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-03 06:35:01.857'),
-('16', '8', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.859'),
-('17', '10', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-03 06:35:01.933'),
-('18', '10', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:01.935'),
-('19', '12', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-03 06:35:02.010'),
-('20', '12', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:02.011'),
-('21', '14', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-03 06:35:02.072'),
-('22', '14', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:02.073'),
-('23', '16', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-03 06:35:02.146'),
-('24', '16', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:02.147'),
-('25', '17', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-03 06:35:02.227'),
-('26', '17', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:02.228'),
-('27', '18', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-03 06:35:02.263'),
-('28', '18', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-03 06:35:02.264');
+('1', '1', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-21 05:31:23.064'),
+('2', '1', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:23.071'),
+('3', '2', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-21 05:31:23.379'),
+('4', '2', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:23.383'),
+('5', '3', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-21 05:31:23.669'),
+('6', '3', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:23.675'),
+('7', '4', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-21 05:31:24.078'),
+('8', '4', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:24.085'),
+('9', '5', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-21 05:31:24.573'),
+('10', '5', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:24.579'),
+('11', '6', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-21 05:31:24.683'),
+('12', '6', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:24.689'),
+('13', '7', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-21 05:31:24.767'),
+('14', '7', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:24.772'),
+('15', '8', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-21 05:31:24.864'),
+('16', '8', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:24.872'),
+('17', '10', 'SMS', '******0001', 'console', 'SENT', NULL, '2026-12-21 05:31:25.220'),
+('18', '10', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:25.225'),
+('19', '12', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-21 05:31:25.510'),
+('20', '12', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:25.516'),
+('21', '14', 'SMS', '******0002', 'console', 'SENT', NULL, '2026-12-21 05:31:25.779'),
+('22', '14', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:25.782'),
+('23', '16', 'SMS', '******0003', 'console', 'SENT', NULL, '2026-12-21 05:31:26.127'),
+('24', '16', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:26.133'),
+('25', '17', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-21 05:31:26.413'),
+('26', '17', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:26.420'),
+('27', '18', 'SMS', '******0004', 'console', 'SENT', NULL, '2026-12-21 05:31:26.578'),
+('28', '18', 'EMAIL', 'cu***@example.invalid', 'console', 'SENT', NULL, '2026-12-21 05:31:26.583');
 
 -- Rows from seed.sql that the sample activity advanced (number sequences, etc.)
 

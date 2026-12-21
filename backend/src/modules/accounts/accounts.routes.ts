@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma, withTransaction } from '../../database/prisma';
-import { requirePermission, staff } from '../../middleware/auth';
+import { requireAnyPermission, requirePermission, staff } from '../../middleware/auth';
 import { validate } from '../../middleware/common';
 import { ah, idParam, moneyString, ok, orderBy, paged, pageArgs, paginationQuery } from '../../shared/http';
 import { conflict, notFound, unprocessable } from '../../shared/errors';
@@ -11,6 +11,7 @@ import { businessDate } from '../../shared/dates';
 import { auditReq } from '../audit/audit.service';
 import { lockBalances, available } from '../ledger/ledger.service';
 import { runFulfilment } from '../approvals/approval.engine';
+import { STAFF_FD_COMMISSION_ROLES } from '../referrals/referrals.service';
 import * as apps from './applications.service';
 import { accountStatement } from './statement.service';
 
@@ -33,6 +34,38 @@ accountsRouter.get(
       prisma.chit_groups.findMany({ where: { status: 'FORMING' }, include: { scheme: true, _count: { select: { members: true } } } }),
     ]);
     ok(res, { accountTypes: types, schemes: { FD: fd, RD: rd, DAILY_DEPOSIT: dd, CHIT_FUND: chit, LOAN: loan }, chitGroups });
+  }),
+);
+
+accountsRouter.get(
+  '/accounts/sourcing-staff',
+  requireAnyPermission('applications.create', 'applications.read', 'deposits.read'),
+  ah(async (_req, res) => {
+    const list = await prisma.employees.findMany({
+      where: {
+        deleted_at: null,
+        status: 'ACTIVE',
+        user: { user_roles: { some: { role: { code: { in: [...STAFF_FD_COMMISSION_ROLES] } } } } },
+      },
+      select: {
+        id: true,
+        employee_code: true,
+        full_name: true,
+        designation: true,
+        user: { select: { user_roles: { select: { role: { select: { code: true } } } } } },
+      },
+      orderBy: { full_name: 'asc' },
+    });
+    ok(
+      res,
+      list.map((e) => ({
+        id: e.id,
+        employee_code: e.employee_code,
+        full_name: e.full_name,
+        designation: e.designation,
+        roles: e.user.user_roles.map((r) => r.role.code),
+      })),
+    );
   }),
 );
 

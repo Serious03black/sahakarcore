@@ -32,6 +32,10 @@ DROP TRIGGER IF EXISTS `trg_transactions_no_delete`;
 DROP TRIGGER IF EXISTS `trg_day_closings_no_delete`;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `staff_fd_commissions`;
+DROP TABLE IF EXISTS `sales_customer_records`;
+DROP TABLE IF EXISTS `sales_performance`;
+DROP TABLE IF EXISTS `referral_commissions`;
 DROP TABLE IF EXISTS `system_settings`;
 DROP TABLE IF EXISTS `document_access_logs`;
 DROP TABLE IF EXISTS `audit_logs`;
@@ -99,6 +103,7 @@ DROP TABLE IF EXISTS `employee_activity_logs`;
 DROP TABLE IF EXISTS `employee_permissions`;
 DROP TABLE IF EXISTS `employee_profiles`;
 DROP TABLE IF EXISTS `employees`;
+DROP TABLE IF EXISTS `mobile_otp_challenges`;
 DROP TABLE IF EXISTS `password_reset_tokens`;
 DROP TABLE IF EXISTS `refresh_tokens`;
 DROP TABLE IF EXISTS `login_sessions`;

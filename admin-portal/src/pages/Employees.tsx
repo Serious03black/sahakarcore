@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Copy, KeyRound, Plus, ShieldOff } from 'lucide-react';
+import { Copy, Eye, KeyRound, Plus, ShieldOff } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -13,20 +13,26 @@ import { Button, Card, ErrorBox, Field, Input, KV, Modal, Notice, PageHeader, Se
 import { DataTable, FilterBar, SearchBox } from '@/components/DataTable';
 import { BackLink, CommentModal } from '@/components/domain';
 
-const STAFF_ROLES = ['SUPER_ADMIN', 'MANAGER', 'CUSTOMER_SERVICE_ASSOCIATE', 'CASHIER', 'FD_RD_OPERATOR', 'SALES_EXECUTIVE'];
+const STAFF_ROLES = ['SUPER_ADMIN', 'MANAGER', 'CUSTOMER_SERVICE_ASSOCIATE', 'CASHIER', 'FD_RD_OPERATOR', 'SALES_EXECUTIVE', 'TELECALLER'];
 
 export function EmployeesPage() {
   const { t } = useI18n();
-  const { can } = useAuth();
+  const { can, hasRole } = useAuth();
   const nav = useNavigate();
-  const [tab, setTab] = useState<'list' | 'activity'>('list');
+  const canCredentials = hasRole('SUPER_ADMIN') || hasRole('MANAGER');
+  const [tab, setTab] = useState<'list' | 'credentials' | 'activity'>('list');
   const { f, set, effective } = useFilters({ search: '', role: '', status: '' });
   const list = useList<any>('/employees', effective);
+  const tabs: { id: 'list' | 'credentials' | 'activity'; label: string }[] = [
+    { id: 'list', label: t('nav.employees') },
+    ...(canCredentials ? [{ id: 'credentials' as const, label: t('emp.credentials') }] : []),
+    ...(can('employees.activity') ? [{ id: 'activity' as const, label: t('emp.activity') }] : []),
+  ];
   return (
     <div>
       <PageHeader title={t('nav.employees')} actions={can('employees.create') && <Button onClick={() => nav('/employees/new')}><Plus className="h-4 w-4" />{t('emp.new')}</Button>} />
-      {can('employees.activity') && <Tabs value={tab} onChange={setTab} tabs={[{ id: 'list', label: t('nav.employees') }, { id: 'activity', label: t('emp.activity') }]} />}
-      {tab === 'activity' ? <Activity /> : (
+      {tabs.length > 1 && <Tabs value={tab} onChange={setTab} tabs={tabs} />}
+      {tab === 'activity' ? <Activity /> : tab === 'credentials' ? <CredentialsTab /> : (
         <Card>
           <FilterBar>
             <SearchBox value={f.search} onChange={(v) => set('search', v)} />
@@ -52,6 +58,133 @@ export function EmployeesPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+function CredentialsTab() {
+  const { t } = useI18n();
+  const { can, hasRole } = useAuth();
+  const isCeo = hasRole('SUPER_ADMIN');
+  const scopeRoles = isCeo ? ['MANAGER', 'CASHIER'] : ['CASHIER'];
+  const { f, set, effective } = useFilters({ search: '', role: '', status: '' });
+  const list = useList<any>('/employees/credentials', effective);
+  const [revealed, setRevealed] = useState<{
+    id: number; employeeCode: string; fullName: string; username: string; roles: string[]; password: string; mfaEnabled: boolean; mustChangePassword: boolean;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const reveal = useAction((id: number) => api.post<any>(`/employees/credentials/${id}/reveal`), {
+    onDone: (r) => { setCopied(false); setRevealed(r); },
+  });
+  const resetPw = useAction(
+    async (emp: any) => ({ emp, r: await api.post<{ temporaryPassword: string }>(`/employees/${emp.id}/reset-password`) }),
+    {
+      success: t('emp.pwReset'),
+      onDone: ({ emp, r }) => {
+        setCopied(false);
+        setRevealed({
+          id: emp.id,
+          employeeCode: emp.employee_code,
+          fullName: emp.full_name,
+          username: emp.username,
+          roles: emp.roles,
+          password: r.temporaryPassword,
+          mfaEnabled: emp.mfaEnabled,
+          mustChangePassword: true,
+        });
+      },
+    },
+  );
+  const resetMfa = useAction((id: number) => api.post(`/employees/${id}/reset-mfa`), {
+    success: t('emp.mfaReset'),
+    onDone: () => setRevealed((prev) => (prev ? { ...prev, mfaEnabled: false } : null)),
+  });
+
+  return (
+    <Card>
+      <div className="mb-4"><Notice>{t('emp.credentialsHelp')}</Notice></div>
+      <FilterBar>
+        <SearchBox value={f.search} onChange={(v) => set('search', v)} />
+        {scopeRoles.length > 1 && (
+          <Select className="w-48" value={f.role} onChange={(e) => set('role', e.target.value)}>
+            <option value="">{t('emp.roles')}: {t('c.all')}</option>
+            {scopeRoles.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
+          </Select>
+        )}
+        <Select className="w-40" value={f.status} onChange={(e) => set('status', e.target.value)}>
+          <option value="">{t('c.status')}: {t('c.all')}</option>
+          {['ACTIVE', 'SUSPENDED', 'EXITED'].map((s) => <option key={s} value={s}>{t(`s.${s}`)}</option>)}
+        </Select>
+      </FilterBar>
+      <DataTable
+        rows={list.rows}
+        meta={list.meta}
+        error={list.error}
+        loading={list.isFetching}
+        onPage={list.setPage}
+        cols={[
+          { key: 'c', header: t('emp.code'), className: 'font-mono text-xs', render: (r) => r.employee_code },
+          { key: 'n', header: t('c.name'), render: (r) => <div><div className="font-medium">{r.full_name}</div><div className="font-mono text-xs text-slate-500">{r.username}</div></div> },
+          { key: 'r', header: t('emp.roles'), render: (r) => r.roles.map((x: string) => t(`role.${x}`)).join(', ') },
+          { key: 'm', header: t('c.mobile'), render: (r) => r.mobile ?? '—' },
+          { key: 'mfa', header: 'MFA', render: (r) => (r.mfaEnabled ? '✓' : '—') },
+          { key: 'l', header: t('cust.lastLogin'), render: (r) => dateTime(r.lastLoginAt) },
+          { key: 's', header: t('c.status'), render: (r) => <StatusBadge status={r.status} /> },
+          {
+            key: 'act',
+            header: '',
+            render: (r) => (
+              <div className="flex justify-end gap-1">
+                {r.passwordAvailable ? (
+                  <Button size="sm" variant="secondary" loading={reveal.isPending} onClick={() => reveal.mutate(r.id)}>
+                    <Eye className="h-3.5 w-3.5" />{t('emp.revealPw')}
+                  </Button>
+                ) : (
+                  <span className="self-center px-2 text-xs text-slate-500">{t('emp.passwordNotStored')}</span>
+                )}
+                {can('employees.reset_password') && (
+                  <Button size="sm" variant="ghost" title={t('emp.resetPw')} loading={resetPw.isPending} onClick={() => resetPw.mutate(r)}>
+                    <KeyRound className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
+            ),
+          },
+        ]}
+      />
+      <Modal open={!!revealed} onClose={() => setRevealed(null)} title={t('emp.revealedPwTitle')}>
+        {revealed && (
+          <div className="space-y-4">
+            <div className="text-sm">
+              <b>{revealed.fullName}</b> ({revealed.employeeCode}) · {revealed.roles.map((x) => t(`role.${x}`)).join(', ')}
+            </div>
+            <div className="grid grid-cols-[120px_1fr] items-center gap-2 text-sm">
+              <span className="text-slate-500">{t('sales.username')}</span>
+              <span className="select-all font-mono font-medium">{revealed.username}</span>
+              <span className="text-slate-500">{t('auth.password')}</span>
+              <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+                <span className="select-all font-mono font-semibold">{revealed.password}</span>
+                <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(revealed.password).then(() => setCopied(true))}>
+                  <Copy className="h-3.5 w-3.5" />{copied ? '✓' : t('emp.copy')}
+                </Button>
+              </div>
+            </div>
+            {revealed.mfaEnabled && can('employees.reset_password') && (
+              <Notice kind="warn">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span>{t('emp.mfaResetFirstNote')}</span>
+                  <Button size="sm" variant="secondary" loading={resetMfa.isPending} onClick={() => resetMfa.mutate(revealed.id)}>
+                    <ShieldOff className="h-3.5 w-3.5" />{t('emp.resetMfa')}
+                  </Button>
+                </div>
+              </Notice>
+            )}
+            <Notice>{t('emp.credentialAudited')}</Notice>
+            <div className="flex justify-end"><Button onClick={() => setRevealed(null)}>{t('emp.done')}</Button></div>
+          </div>
+        )}
+      </Modal>
+    </Card>
   );
 }
 

@@ -16,6 +16,7 @@ export const ROLES = [
   { code: 'FD_RD_OPERATOR', name: 'FD/RD Operator', rank: 40, description: 'FD, RD, Daily Deposit and Chit Fund servicing' },
   { code: 'SALES_TEAM_LEADER', name: 'Sales Team Leader', rank: 35, description: 'Creates and manages a team of sales executives, records their monthly sales' },
   { code: 'SALES_EXECUTIVE', name: 'Sales Executive', rank: 30, description: 'Leads, follow-ups and customer acquisition' },
+  { code: 'TELECALLER', name: 'Telecaller', rank: 30, description: 'Telecalling leads, follow-ups and FD customer acquisition' },
   { code: 'CUSTOMER', name: 'Customer', rank: 0, description: 'Customer portal user' },
 ] as const;
 
@@ -81,6 +82,8 @@ export const PERMISSIONS: Array<{ code: string; module: string; description: str
   ['sales_records.manage', 'sales', 'Add / edit / delete own acquired-customer reference records'],
   ['referrals.read', 'referrals', 'View customer referrals and referral commissions'],
   ['referrals.manage', 'referrals', 'Link a referrer to a customer and run the monthly commission calculation'],
+  ['staff_commissions.read', 'referrals', 'View staff FD sourcing commissions'],
+  ['staff_commissions.manage', 'referrals', 'Calculate and pay staff FD sourcing commissions'],
   ['service_requests.read', 'service', 'View customer service requests'],
   ['service_requests.manage', 'service', 'Process customer service requests'],
   ['customer.self', 'customer', 'Customer self-service (own data only)'],
@@ -101,6 +104,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'chit.operate', 'loans.read', 'loans.create', 'loans.verify', 'loans.disburse', 'loans.repay',
     'payments.read', 'payments.manage', 'reports.operational', 'settings.read', 'leads.read',
     'service_requests.read', 'service_requests.manage', 'sales_team.oversee', 'referrals.read', 'referrals.manage',
+    'staff_commissions.read', 'staff_commissions.manage',
   ],
   CUSTOMER_SERVICE_ASSOCIATE: [
     'dashboard.view', 'customers.read', 'customers.create', 'customers.update', 'kyc.manage', 'documents.upload',
@@ -111,6 +115,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   CASHIER: [
     'dashboard.view', 'customers.read', 'accounts.read', 'transactions.read', 'transactions.post',
     'transactions.reverse', 'cash.deposit', 'cash.withdraw', 'cash.session', 'deposits.read', 'rd.operate',
+    'applications.read', 'applications.create', 'applications.cancel', 'staff_commissions.read',
     'loans.read', 'loans.repay', 'payments.read', 'reports.operational',
   ],
   FD_RD_OPERATOR: [
@@ -118,8 +123,19 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'applications.create', 'deposits.read', 'fd.operate', 'rd.operate', 'dd.operate', 'dd.collect',
     'chit.operate', 'loans.read', 'reports.operational',
   ],
-  SALES_TEAM_LEADER: ['dashboard.view', 'leads.read', 'leads.manage', 'customers.read', 'sales_team.manage', 'sales_team.view', 'sales_records.manage'],
-  SALES_EXECUTIVE: ['dashboard.view', 'leads.read', 'leads.manage', 'customers.read', 'sales_team.view', 'sales_records.manage'],
+  SALES_TEAM_LEADER: [
+    'dashboard.view', 'leads.read', 'leads.manage', 'customers.read', 'applications.read', 'applications.create',
+    'applications.cancel', 'deposits.read', 'sales_team.manage', 'sales_team.view', 'sales_records.manage',
+    'staff_commissions.read',
+  ],
+  SALES_EXECUTIVE: [
+    'dashboard.view', 'leads.read', 'leads.manage', 'customers.read', 'applications.read', 'applications.create',
+    'applications.cancel', 'deposits.read', 'sales_team.view', 'sales_records.manage', 'staff_commissions.read',
+  ],
+  TELECALLER: [
+    'dashboard.view', 'leads.read', 'leads.manage', 'customers.read', 'applications.read', 'applications.create',
+    'applications.cancel', 'deposits.read', 'sales_team.view', 'sales_records.manage', 'staff_commissions.read',
+  ],
   CUSTOMER: ['customer.self'],
 };
 
@@ -253,6 +269,10 @@ export const SYSTEM_SETTINGS: Array<{ setting_key: string; value: string; value_
   { setting_key: 'referral.chit_commission_percent', value: '1.00', value_type: 'NUMBER', description: 'Fixed % of a referred customer\'s chit installments paid in a month, credited to the referrer' },
   { setting_key: 'referral.fd_existing_percent', value: '0.50', value_type: 'NUMBER', description: 'Annual % of a referred customer\'s active FD principal when the referrer also holds an active FD' },
   { setting_key: 'referral.fd_only_percent', value: '0.30', value_type: 'NUMBER', description: 'Annual % of a referred customer\'s active FD principal when the referrer holds no active FD' },
+  { setting_key: 'staff_commission.fd_telecaller_percent', value: '0.30', value_type: 'NUMBER', description: 'Annual % of active FD principal earned by a Telecaller who sourced the FD' },
+  { setting_key: 'staff_commission.fd_sales_percent', value: '0.30', value_type: 'NUMBER', description: 'Annual % of active FD principal earned by Sales Executive / Leader who sourced the FD' },
+  { setting_key: 'staff_commission.fd_cashier_percent', value: '1.50', value_type: 'NUMBER', description: 'Annual % of active FD principal earned by a Cashier who sourced the FD' },
+  { setting_key: 'staff_commission.fd_management_percent', value: '0.20', value_type: 'NUMBER', description: 'Annual % of active FD principal earned by Manager / CEO who sourced the FD' },
 ];
 
 const FROM = '2026-04-01';

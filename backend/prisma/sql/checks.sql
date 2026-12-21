@@ -25,6 +25,7 @@ ALTER TABLE `approval_steps` ADD CONSTRAINT `chk_step_order` CHECK (`step_order`
 ALTER TABLE `employee_permissions` ADD CONSTRAINT `chk_ep_effect` CHECK (`effect` IN ('GRANT', 'DENY'));
 ALTER TABLE `users` ADD CONSTRAINT `chk_user_language` CHECK (`preferred_language` IN ('en', 'mr'));
 ALTER TABLE `account_holders` ADD CONSTRAINT `chk_holder_type` CHECK (`holder_type` IN ('PRIMARY', 'JOINT'));
+ALTER TABLE `staff_fd_commissions` ADD CONSTRAINT `chk_sfc_amounts` CHECK (`principal` > 0 AND `rate_percent` >= 0 AND `rate_percent` <= 100 AND `amount` >= 0 AND `fd_year` >= 1);
 ALTER TABLE `referral_commissions` ADD CONSTRAINT `chk_rc_amounts` CHECK (`base_amount` > 0 AND `amount` > 0 AND `rate_percent` > 0 AND `rate_percent` <= 100);
 ALTER TABLE `sales_performance` ADD CONSTRAINT `chk_sp_non_negative` CHECK (`customers_acquired` >= 0 AND `sales_amount` >= 0);
 ALTER TABLE `sales_customer_records` ADD CONSTRAINT `chk_scr_investment` CHECK (`investment_amount` IS NULL OR `investment_amount` >= 0);

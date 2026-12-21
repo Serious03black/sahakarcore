@@ -117,7 +117,7 @@ export default function App() {
           <Route path="sales/team" element={g(['sales_team.manage', 'sales_team.oversee'], <SalesTeam />)} />
           <Route path="sales/leaderboard" element={g(['sales_team.view', 'sales_team.oversee'], <SalesLeaderboard />)} />
           <Route path="sales/customers" element={g(['sales_records.manage', 'sales_team.oversee'], <SalesCustomers />)} />
-          <Route path="referrals" element={g(['referrals.read'], <Referrals />)} />
+          <Route path="referrals" element={g(['referrals.read', 'staff_commissions.read'], <Referrals />)} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />

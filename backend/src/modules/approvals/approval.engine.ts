@@ -103,6 +103,27 @@ export async function startApproval(
   return req;
 }
 
+/** Cancels a still-pending approval request when the maker withdraws the underlying application. */
+export async function cancelApproval(tx: Tx, requestId: number, actorUserId: number, comments?: string) {
+  await tx.$queryRaw`SELECT id FROM approval_requests WHERE id = ${requestId} FOR UPDATE`;
+  const req = await tx.approval_requests.findUnique({ where: { id: requestId }, include: { workflow: { include: { steps: true } } } });
+  if (!req || req.status !== 'PENDING') return;
+  const curStep = req.workflow.steps.find((s) => s.step_order === req.current_step_order);
+  await tx.approval_actions.create({
+    data: {
+      approval_request_id: req.id,
+      step_order: req.current_step_order,
+      action: 'CANCEL',
+      action_by: actorUserId,
+      role_code: 'MAKER',
+      previous_status: curStep?.pending_status ?? 'PENDING',
+      new_status: 'CANCELLED',
+      comments,
+    },
+  });
+  await tx.approval_requests.update({ where: { id: req.id }, data: { status: 'CANCELLED', completed_at: new Date() } });
+}
+
 export type Decision = 'APPROVE' | 'REJECT' | 'RETURN';
 
 export async function act(requestId: number, actor: AuthContext, decision: Decision, comments?: string) {

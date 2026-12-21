@@ -61,7 +61,6 @@ export function notFoundHandler(_req: Request, res: Response) {
 }
 
 /** Central error handler: never leaks stack traces or SQL in production. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   const requestId = req.ctx?.requestId;
   if (err instanceof ZodError) {

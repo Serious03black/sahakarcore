@@ -52,7 +52,8 @@ meRouter.get('/dashboard', ah(async (req, res) => {
   const accounts = await prisma.accounts.findMany({ where: { customer_id: cid(req), status: { in: ['ACTIVE', 'DORMANT', 'FROZEN'] } }, include: { account_type: true, balance: true } });
   const deposits = accounts.filter((a) => a.account_type.category !== 'LOAN');
   const loanAccounts = accounts.filter((a) => a.account_type.category === 'LOAN');
-  const [recent, unread, upcomingRd, loans, referralTotal, referralLast] = await Promise.all([
+  const [cust, recent, unread, upcomingRd, loans, referralTotal, referralLast] = await Promise.all([
+    prisma.customers.findUniqueOrThrow({ where: { id: cid(req) }, select: { kyc_status: true } }),
     prisma.transactions.findMany({ where: { account: { customer_id: cid(req) }, status: 'POSTED' }, orderBy: { id: 'desc' }, take: 5, include: { account: { select: { account_no: true } } } }),
     prisma.notifications.count({ where: { user_id: req.auth!.userId, read_at: null } }),
     prisma.rd_installments.findMany({ where: { rd_account: { account: { customer_id: cid(req) } }, status: { in: ['DUE', 'OVERDUE'] } }, orderBy: { due_date: 'asc' }, take: 5, include: { rd_account: { select: { account: { select: { account_no: true } } } } } }),
@@ -64,6 +65,7 @@ meRouter.get('/dashboard', ah(async (req, res) => {
   const totalDeposits = deposits.reduce((s, a) => s.plus(a.balance?.ledger_balance ?? 0), D(0));
   const totalLoanOutstanding = loanAccounts.reduce((s, a) => s.plus(a.balance?.ledger_balance ?? 0), D(0));
   ok(res, {
+    kycStatus: cust.kyc_status,
     totals: { deposits: totalDeposits.toFixed(2), loanOutstanding: totalLoanOutstanding.toFixed(2), accounts: accounts.length },
     accounts: accounts.map((a) => ({ id: a.id, accountNo: a.account_no, type: a.account_type.code, category: a.account_type.category, status: a.status, ...balanceView(a) })),
     recentTransactions: recent,

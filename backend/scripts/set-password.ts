@@ -9,6 +9,7 @@
  */
 import { prisma } from '../src/database/prisma';
 import { generateTempPassword, hashPassword, revokeAllSessions } from '../src/modules/auth/auth.service';
+import { encryptString } from '../src/shared/crypto';
 import { audit } from '../src/modules/audit/audit.service';
 
 async function main() {
@@ -20,17 +21,22 @@ async function main() {
   if (user.deleted_at) throw new Error(`User "${username}" is deleted`);
 
   const temp = generateTempPassword();
-  await prisma.users.update({
-    where: { id: user.id },
-    data: {
-      password_hash: await hashPassword(temp),
-      must_change_password: true,
-      password_changed_at: new Date(),
-      failed_login_count: 0,
-      locked_until: null,
-      // A portal login that was never activated becomes usable; suspended/disabled accounts stay as they are.
-      ...(user.status === 'PENDING_ACTIVATION' ? { status: 'ACTIVE' as const } : {}),
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.users.update({
+      where: { id: user.id },
+      data: {
+        password_hash: await hashPassword(temp),
+        must_change_password: true,
+        password_changed_at: new Date(),
+        failed_login_count: 0,
+        locked_until: null,
+        // A portal login that was never activated becomes usable; suspended/disabled accounts stay as they are.
+        ...(user.status === 'PENDING_ACTIVATION' ? { status: 'ACTIVE' as const } : {}),
+      },
+    });
+    if (user.user_type === 'EMPLOYEE') {
+      await tx.employees.updateMany({ where: { user_id: user.id }, data: { staff_password_enc: encryptString(temp) } });
+    }
   });
   await revokeAllSessions(user.id, 'PASSWORD_SET_BY_ADMIN_CLI');
   await audit({ action: 'USER_PASSWORD_SET_CLI', entityType: 'user', entityId: user.id, details: { username } });

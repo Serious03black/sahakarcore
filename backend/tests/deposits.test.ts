@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { as, balance, fundedCustomer, idem, ledgerIsBalanced, openAccount, prisma, team, type Team } from './helpers';
 import { D } from '../src/shared/money';
+import { addMonths, todayStr } from '../src/shared/dates';
 import { chitAuction, fdMaturity, fdPrematureClosure, rdMaturity, rdPenalty } from '../src/services/calculators';
 
 let t: Team;
@@ -79,6 +80,29 @@ describe('Fixed deposit lifecycle', () => {
     expect(r.status).toBe(422);
     const r2 = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '5000.00', tenureMonths: 600, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId });
     expect(r2.status).toBe(422);
+  });
+
+  it('processes FD maturity and credits principal + full interest to payout savings account', async () => {
+    const { customer, savingsId } = await fundedCustomer(t, '20000.00');
+    const scheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-REGULAR' } });
+    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '10000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
+    const fd = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdId } });
+    const expectedMaturity = fdMaturity(D('10000.00'), fd.interest_rate, 12, fd.compounding).maturityAmount;
+
+    // Backdate start & maturity_date to today so processFdMaturities picks it up
+    const today = new Date(`${todayStr()}T00:00:00.000Z`);
+    await prisma.fd_accounts.update({ where: { id: fd.id }, data: { start_date: addMonths(today, -12), maturity_date: today } });
+
+    const proc = await as(t.fdrd).post('/api/v1/fd/process-maturities');
+    expect(proc.status, JSON.stringify(proc.body)).toBe(200);
+    expect(proc.body.data.some((r: any) => r.accountId === fdId && r.outcome === 'PAID_TO_SAVINGS')).toBe(true);
+
+    expect((await balance(fdId)).ledger).toBe('0.00');
+    expect((await balance(savingsId)).ledger).toBe(D('10000.00').plus(expectedMaturity).toFixed(2));
+    const afterFd = await prisma.fd_accounts.findUniqueOrThrow({ where: { id: fd.id } });
+    expect(afterFd.status).toBe('CLOSED');
+    expect(afterFd.closure_amount?.toFixed(2)).toBe(expectedMaturity.toFixed(2));
+    expect(await ledgerIsBalanced()).toBe(true);
   });
 });
 
