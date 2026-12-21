@@ -6,7 +6,8 @@ import { markOverdueRdInstallments } from '../modules/rd/rd.service';
 import { reconcilePayments, systemUserId } from '../modules/payments/payments.service';
 import { runReconciliation } from '../modules/ledger/ledger.routes';
 import { prisma } from '../database/prisma';
-import { previousPeriod, runMonthlyCommissions } from '../modules/referrals/referrals.service';
+import { businessDate } from '../shared/dates';
+import { previousPeriod, runFdReferralCommissions, runMonthlyCommissions } from '../modules/referrals/referrals.service';
 
 const running = new Set<string>();
 
@@ -32,7 +33,12 @@ export const jobs = {
   paymentReconciliation: () => reconcilePayments(null),
   ledgerReconciliation: () => runReconciliation(null),
   // Daily is fine: last month is calculated once (unique per customer/month), later runs only credit what is pending.
-  referralCommissions: async () => runMonthlyCommissions(previousPeriod(), await systemUserId()),
+  referralCommissions: async () => {
+    const sysId = await systemUserId();
+    const chit = await runMonthlyCommissions(previousPeriod(), sysId);
+    const fd = await runFdReferralCommissions(businessDate(), sysId);
+    return { chit, fd };
+  },
 };
 
 /** Schedules background jobs in the institution's timezone. */

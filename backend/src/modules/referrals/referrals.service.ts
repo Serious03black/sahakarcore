@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma, type Tx } from '../../database/prisma';
 import { badRequest, conflict, notFound, unprocessable } from '../../shared/errors';
 import { D, r2, ZERO } from '../../shared/money';
-import { businessDate } from '../../shared/dates';
+import { addMonths, businessDate, dateOnly } from '../../shared/dates';
 import { getBoolSetting, getSetting } from '../../shared/settings';
 import { createAndPost, hashRequest, idempotentPosting } from '../transactions/txn.service';
 import { notifyUser } from '../notifications/notification.service';
@@ -66,20 +66,23 @@ export async function ensureReferralCode(customerId: number, db: Tx | typeof pri
 
 /**
  * Links `customerId` to the owner of `referralCode`. Allowed once, only for a customer who has
- * not yet paid any chit installment (a referral is for NEW chit investment).
+ * not yet paid any chit installment or funded an FD (a referral is for NEW investments).
  */
 export async function linkReferrer(db: Tx, customerId: number, referralCode: string) {
   const code = referralCode.trim().toUpperCase();
   const referrer = await db.customers.findFirst({ where: { referral_code: code, deleted_at: null } });
   if (!referrer) throw unprocessable('REFERRAL_CODE_INVALID', 'No customer has this referral code');
   if (referrer.id === customerId) throw unprocessable('REFERRAL_SELF', 'A customer cannot refer themselves');
-  if (referrer.status !== 'ACTIVE') throw unprocessable('REFERRER_NOT_ACTIVE', 'The referring customer is not active');
+  if (['INACTIVE', 'BLOCKED'].includes(referrer.status)) throw unprocessable('REFERRER_NOT_ACTIVE', 'The referring customer is not active');
   if (referrer.referred_by_customer_id === customerId) throw unprocessable('REFERRAL_CIRCULAR', 'This customer referred the referrer');
   const me = await db.customers.findUnique({ where: { id: customerId }, select: { referred_by_customer_id: true } });
   if (!me) throw notFound('CUSTOMER_NOT_FOUND');
   if (me.referred_by_customer_id) throw conflict('REFERRER_ALREADY_SET', 'This customer already has a referrer');
-  const paid = await db.chit_installments.count({ where: { status: 'PAID', member: { customer_id: customerId } } });
-  if (paid) throw unprocessable('REFERRAL_TOO_LATE', 'The customer has already paid chit installments');
+  const [paidChits, fundedFds] = await Promise.all([
+    db.chit_installments.count({ where: { status: 'PAID', member: { customer_id: customerId } } }),
+    db.fd_accounts.count({ where: { status: { not: 'PENDING_FUNDING' }, account: { customer_id: customerId } } }),
+  ]);
+  if (paidChits || fundedFds) throw unprocessable('REFERRAL_TOO_LATE', 'The customer already has active investments');
   await db.customers.update({ where: { id: customerId }, data: { referred_by_customer_id: referrer.id, referred_at: new Date() } });
   return referrer;
 }
@@ -116,7 +119,7 @@ export async function runMonthlyCommissions(period: string, systemUserId: number
     if (!amount.greaterThan(0)) continue;
     try {
       await prisma.referral_commissions.create({
-        data: { referrer_customer_id: c.referred_by_customer_id!, referred_customer_id: c.id, period, base_amount: base, rate_percent: rate, amount },
+        data: { referrer_customer_id: c.referred_by_customer_id!, referred_customer_id: c.id, source_type: 'CHIT', dedupe_key: `CHIT:${c.id}:${period}`, period, base_amount: base, rate_percent: rate, amount },
       });
       created++;
     } catch (e) {
@@ -125,6 +128,86 @@ export async function runMonthlyCommissions(period: string, systemUserId: number
   }
   const credited = await creditPendingCommissions(systemUserId);
   return { period, created, credited };
+}
+
+/**
+ * Calculates yearly referral commissions on referred customers' Fixed Deposits:
+ *  - 0.50% p.a. (configurable) if the referrer also holds at least one ACTIVE FD;
+ *  - 0.30% p.a. (configurable) if the referrer holds no active FD (referral-only).
+ * Paid once per completed 12-month anniversary of each FD; idempotent via FD:<fdId>:Y<year>.
+ */
+export async function runFdReferralCommissions(asOfDate = businessDate(), systemUserId: number) {
+  const asOfStr = asOfDate.toISOString().slice(0, 10);
+  if (!(await getBoolSetting('referral.enabled', true))) return { asOfDate: asOfStr, created: 0, credited: 0, skipped: 'DISABLED' };
+  let existingRate = ZERO;
+  let onlyRate = ZERO;
+  try {
+    existingRate = D(await getSetting('referral.fd_existing_percent', '0.50')).toDecimalPlaces(4);
+    onlyRate = D(await getSetting('referral.fd_only_percent', '0.30')).toDecimalPlaces(4);
+  } catch {
+    return { asOfDate: asOfStr, created: 0, credited: 0, skipped: 'INVALID_RATE' };
+  }
+
+  const fds = await prisma.fd_accounts.findMany({
+    where: {
+      start_date: { not: null },
+      status: { in: ['ACTIVE', 'MATURED', 'PREMATURE_CLOSED', 'CLOSED'] },
+      account: { customer: { referred_by_customer_id: { not: null }, referred_at: { not: null }, deleted_at: null } },
+    },
+    include: { account: { select: { customer: { select: { id: true, referred_by_customer_id: true, referred_at: true } } } } },
+  });
+
+  const referrerFdCache = new Map<number, boolean>();
+  const hasActiveFd = async (referrerId: number) => {
+    if (!referrerFdCache.has(referrerId)) {
+      const count = await prisma.fd_accounts.count({ where: { status: 'ACTIVE', account: { customer_id: referrerId } } });
+      referrerFdCache.set(referrerId, count > 0);
+    }
+    return referrerFdCache.get(referrerId)!;
+  };
+
+  let created = 0;
+  for (const fd of fds) {
+    const cust = fd.account.customer;
+    const referrerId = cust.referred_by_customer_id!;
+    const refDate = dateOnly(cust.referred_at!.toISOString().slice(0, 10));
+    const maxYears = Math.floor(fd.tenure_months / 12);
+    for (let yearNo = 1; yearNo <= maxYears; yearNo++) {
+      const anniversary = addMonths(fd.start_date!, yearNo * 12);
+      if (anniversary > asOfDate) break;
+      if (fd.closed_on && fd.closed_on < anniversary) break;
+      if (refDate > anniversary) continue;
+
+      const rate = (await hasActiveFd(referrerId)) ? existingRate : onlyRate;
+      if (!rate.greaterThan(0) || rate.greaterThan(100)) continue;
+      const amount = r2(D(fd.principal).mul(rate).div(100));
+      if (!amount.greaterThan(0)) continue;
+
+      const period = periodOf(anniversary);
+      const dedupeKey = `FD:${fd.id}:Y${yearNo}`;
+      try {
+        await prisma.referral_commissions.create({
+          data: {
+            referrer_customer_id: referrerId,
+            referred_customer_id: cust.id,
+            source_type: 'FD',
+            fd_account_id: fd.id,
+            fd_year: yearNo,
+            dedupe_key: dedupeKey,
+            period,
+            base_amount: fd.principal,
+            rate_percent: rate,
+            amount,
+          },
+        });
+        created++;
+      } catch (e) {
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      }
+    }
+  }
+  const credited = await creditPendingCommissions(systemUserId);
+  return { asOfDate: asOfStr, created, credited };
 }
 
 /** Credits every PENDING_ACCOUNT commission whose referrer now has an active savings account. */
@@ -143,12 +226,13 @@ export async function creditPendingCommissions(systemUserId: number) {
       await tx.$queryRaw`SELECT id FROM referral_commissions WHERE id = ${rc.id} FOR UPDATE`;
       const row = await tx.referral_commissions.findUniqueOrThrow({ where: { id: rc.id } });
       if (row.status !== 'PENDING_ACCOUNT') throw conflict('COMMISSION_ALREADY_CREDITED');
+      const narration = row.source_type === 'FD' ? `FD referral commission Y${row.fd_year} (${row.period})` : `Referral commission ${row.period}`;
       const txn = await createAndPost(tx, {
         txnType: 'REFERRAL_COMMISSION', channel: 'SYSTEM', amount: row.amount, accountId: savings.id,
-        narration: `Referral commission ${row.period}`, initiatedBy: systemUserId, idempotencyKey: key, requestHash,
+        narration, initiatedBy: systemUserId, idempotencyKey: key, requestHash,
         reference: `REFERRAL:${row.id}`, receipt: true,
         lines: [
-          { mappingKey: 'REFERRAL_COMMISSION_EXPENSE', debit: row.amount, narration: `Referral commission ${row.period}` },
+          { mappingKey: 'REFERRAL_COMMISSION_EXPENSE', debit: row.amount, narration },
           { mappingKey: 'SAVINGS_DEPOSITS', accountId: savings.id, credit: row.amount },
         ],
       });
@@ -169,12 +253,20 @@ export async function creditPendingCommissions(systemUserId: number) {
 
 /** Customer-facing summary for the REFERRER only. Never includes anything about who referred them. */
 export async function referralSummaryFor(customerId: number) {
-  const [code, enabled, rate, referrals, commissions, totals] = await Promise.all([
+  const [code, enabled, rate, fdExistingRate, fdOnlyRate, activeFdCount, referrals, commissions, totals] = await Promise.all([
     ensureReferralCode(customerId),
     getBoolSetting('referral.enabled', true),
     getSetting('referral.chit_commission_percent', '0'),
+    getSetting('referral.fd_existing_percent', '0.50'),
+    getSetting('referral.fd_only_percent', '0.30'),
+    prisma.fd_accounts.count({ where: { status: 'ACTIVE', account: { customer_id: customerId } } }),
     prisma.customers.findMany({ where: { referred_by_customer_id: customerId }, select: { id: true, full_name: true, referred_at: true }, orderBy: { referred_at: 'desc' } }),
-    prisma.referral_commissions.findMany({ where: { referrer_customer_id: customerId }, include: { referred: { select: { full_name: true } }, credited_account: { select: { account_no: true } } }, orderBy: [{ period: 'desc' }, { id: 'desc' }], take: 60 }),
+    prisma.referral_commissions.findMany({
+      where: { referrer_customer_id: customerId },
+      include: { referred: { select: { full_name: true } }, credited_account: { select: { account_no: true } }, fd_account: { select: { account: { select: { account_no: true } } } } },
+      orderBy: [{ period: 'desc' }, { id: 'desc' }],
+      take: 60,
+    }),
     prisma.referral_commissions.groupBy({ by: ['status'], where: { referrer_customer_id: customerId }, _sum: { amount: true } }),
   ]);
   const sumOf = (s: 'CREDITED' | 'PENDING_ACCOUNT') => D(totals.find((x) => x.status === s)?._sum.amount ?? 0);
@@ -183,6 +275,9 @@ export async function referralSummaryFor(customerId: number) {
     referralCode: code,
     enabled,
     ratePercent: D(rate).toFixed(2),
+    fdExistingRatePercent: D(fdExistingRate).toFixed(2),
+    fdOnlyRatePercent: D(fdOnlyRate).toFixed(2),
+    hasActiveFd: activeFdCount > 0,
     totals: {
       earned: sumOf('CREDITED').plus(sumOf('PENDING_ACCOUNT')).toFixed(2),
       credited: sumOf('CREDITED').toFixed(2),
@@ -193,7 +288,8 @@ export async function referralSummaryFor(customerId: number) {
     },
     referrals: referrals.map((r) => ({ name: maskName(r.full_name), since: r.referred_at })),
     commissions: commissions.map((c) => ({
-      id: c.id, period: c.period, referredName: maskName(c.referred.full_name), baseAmount: c.base_amount.toFixed(2), ratePercent: c.rate_percent.toFixed(2),
+      id: c.id, sourceType: c.source_type, fdYear: c.fd_year, fdAccountNo: c.fd_account?.account?.account_no ?? null,
+      period: c.period, referredName: maskName(c.referred.full_name), baseAmount: c.base_amount.toFixed(2), ratePercent: c.rate_percent.toFixed(2),
       amount: c.amount.toFixed(2), status: c.status, creditedAt: c.credited_at, accountNo: c.credited_account?.account_no ?? null,
     })),
   };

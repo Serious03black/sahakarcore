@@ -33,6 +33,8 @@ export function ReferralsPage() {
         <div className="flex items-center gap-2 text-sm text-white/80"><Gift className="h-4 w-4" />{t('ref.yourCode')}</div>
         <div className="mt-2 font-mono text-3xl font-semibold tracking-widest">{x.referralCode}</div>
         <p className="mt-2 text-sm text-white/85">{t('ref.howItWorks', { rate: x.ratePercent })}</p>
+        <p className="mt-1 text-sm text-white/85">{t('ref.fdHowItWorks', { existingRate: x.fdExistingRatePercent, onlyRate: x.fdOnlyRatePercent })}</p>
+        <p className="mt-1 text-xs text-white/75">{x.hasActiveFd ? t('ref.fdTierActive', { rate: x.fdExistingRatePercent }) : t('ref.fdTierOnly', { rate: x.fdOnlyRatePercent, activeRate: x.fdExistingRatePercent })}</p>
         <div className="mt-4 flex gap-2">
           <Button variant="secondary" size="sm" onClick={copy}><Copy className="h-4 w-4" />{copied ? t('ref.copied') : t('ref.copy')}</Button>
           {typeof navigator.share === 'function' && <Button variant="secondary" size="sm" onClick={share}><Share2 className="h-4 w-4" />{t('ref.share')}</Button>}
@@ -54,7 +56,7 @@ export function ReferralsPage() {
           <List>
             {x.commissions.map((c: any) => (
               <RowLink key={c.id}
-                title={`${c.period} · ${c.referredName}`}
+                title={`${c.sourceType === 'FD' ? t('ref.sourceFD', { year: c.fdYear ?? 1 }) : t('ref.sourceChit')} · ${c.period} · ${c.referredName}`}
                 sub={`${t('ref.onAmount', { amount: inr(c.baseAmount), rate: c.ratePercent })}${c.accountNo ? ` · ${c.accountNo}` : ''}${c.creditedAt ? ` · ${dateTime(c.creditedAt)}` : ''}`}
                 right={inr(c.amount)} rightSub={<StatusBadge status={c.status} />} />
             ))}

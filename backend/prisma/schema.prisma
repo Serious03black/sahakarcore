@@ -1239,8 +1239,9 @@ model fd_accounts {
   account           accounts      @relation("fd_account", fields: [account_id], references: [id], onDelete: Restrict)
   scheme            fd_schemes    @relation(fields: [scheme_id], references: [id], onDelete: Restrict)
   payout_account    accounts?     @relation("fd_payout_account", fields: [payout_account_id], references: [id], onDelete: Restrict)
-  renewed_from      fd_accounts?  @relation("fd_renewal", fields: [renewed_from_id], references: [id], onDelete: Restrict)
-  renewed_to        fd_accounts?  @relation("fd_renewal")
+  renewed_from      fd_accounts?           @relation("fd_renewal", fields: [renewed_from_id], references: [id], onDelete: Restrict)
+  renewed_to        fd_accounts?           @relation("fd_renewal")
+  referral_commissions referral_commissions[]
 
   @@index([scheme_id])
   @@index([status, maturity_date])
@@ -1957,7 +1958,13 @@ model referral_commissions {
   id                   Int                      @id @default(autoincrement())
   referrer_customer_id Int
   referred_customer_id Int
-  // Calendar month the base payments were made in, YYYY-MM.
+  // CHIT | FD
+  source_type          String                   @default("CHIT") @db.VarChar(12)
+  fd_account_id        Int?
+  fd_year              Int?
+  // Unique idempotency key: CHIT:<referred_id>:<YYYY-MM> or FD:<fd_id>:Y<year>
+  dedupe_key           String                   @unique @db.VarChar(60)
+  // Calendar month (YYYY-MM) the base chit payment or FD anniversary occurred in.
   period               String                   @db.Char(7)
   base_amount          Decimal                  @db.Decimal(18, 2)
   rate_percent         Decimal                  @db.Decimal(7, 4)
@@ -1969,11 +1976,13 @@ model referral_commissions {
   created_at           DateTime                 @default(now()) @db.DateTime(3)
   referrer             customers                @relation("commission_referrer", fields: [referrer_customer_id], references: [id], onDelete: Restrict)
   referred             customers                @relation("commission_referred", fields: [referred_customer_id], references: [id], onDelete: Restrict)
+  fd_account           fd_accounts?             @relation(fields: [fd_account_id], references: [id], onDelete: Restrict)
   credited_account     accounts?                @relation(fields: [credited_account_id], references: [id], onDelete: Restrict)
   transaction          transactions?            @relation(fields: [transaction_id], references: [id], onDelete: Restrict)
 
-  @@unique([referred_customer_id, period])
+  @@index([referred_customer_id])
   @@index([referrer_customer_id, period])
+  @@index([fd_account_id])
   @@index([status])
   @@index([credited_account_id])
 }

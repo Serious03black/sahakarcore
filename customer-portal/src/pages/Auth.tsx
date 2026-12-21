@@ -194,12 +194,13 @@ export function SignupPage() {
     city: z.string().trim().min(2, 'c.required').max(80),
     state: z.string().trim().min(2, 'c.required').max(80),
     pincode: z.string().trim().regex(/^\d{6}$/, 'auth.pincodeInvalid'),
+    referralCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,12}$/, 'auth.referralCodeInvalid').optional().or(z.literal('')),
     password: passwordRule,
     confirm: z.string(),
   }).refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'auth.passwordsMismatch' });
   const detailsForm = useForm<z.infer<typeof detailsSchema>>({
     resolver: zodResolver(detailsSchema),
-    defaultValues: { fullName: '', dateOfBirth: '', gender: 'MALE', email: '', line1: '', city: '', state: 'Maharashtra', pincode: '', password: '', confirm: '' },
+    defaultValues: { fullName: '', dateOfBirth: '', gender: 'MALE', email: '', line1: '', city: '', state: 'Maharashtra', pincode: '', referralCode: '', password: '', confirm: '' },
   });
 
   const submitMobile = mobileForm.handleSubmit(async (v) => {
@@ -249,6 +250,7 @@ export function SignupPage() {
         dateOfBirth: v.dateOfBirth,
         gender: v.gender,
         email: v.email || undefined,
+        referralCode: v.referralCode ? v.referralCode.trim().toUpperCase() : undefined,
         address: { line1: v.line1, city: v.city, state: v.state, pincode: v.pincode },
         password: v.password,
       });
@@ -304,6 +306,9 @@ export function SignupPage() {
           </div>
           <Field label={t('auth.state')} required error={de.state && t(de.state.message!)}>
             <Input className="h-11" {...detailsForm.register('state')} />
+          </Field>
+          <Field label={t('auth.referralCode')} hint={t('auth.referralCodeHint')} error={de.referralCode && t(de.referralCode.message!)}>
+            <Input className="h-11 uppercase" maxLength={12} autoCapitalize="characters" {...detailsForm.register('referralCode')} />
           </Field>
           <Field label={t('auth.newPassword')} required hint={t('auth.policyHint')} error={de.password && t(de.password.message!)}>
             <Input className="h-11" type="password" autoComplete="new-password" {...detailsForm.register('password')} />

@@ -187,6 +187,7 @@ const signupDetailsBody = z.object({
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
   email: z.string().trim().email().max(160).optional().or(z.literal('').transform(() => undefined)),
   occupation: z.string().trim().max(80).optional().or(z.literal('').transform(() => undefined)),
+  referralCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,12}$/, 'REFERRAL_CODE_INVALID').optional().or(z.literal('').transform(() => undefined)),
   address: z.object({
     line1: z.string().trim().min(3).max(160),
     line2: z.string().trim().max(160).optional().or(z.literal('').transform(() => undefined)),

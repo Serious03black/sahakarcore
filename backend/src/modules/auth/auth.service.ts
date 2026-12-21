@@ -10,7 +10,7 @@ import { getNumberSetting } from '../../shared/settings';
 import { generateSecret, otpauthUrl, verifyTotp } from '../../shared/totp';
 import { isMfaRequiredFor, resolvePermissions } from '../../middleware/auth';
 import { sendSecretMessage } from '../notifications/notification.service';
-import { ensureReferralCode } from '../referrals/referrals.service';
+import { ensureReferralCode, linkReferrer } from '../referrals/referrals.service';
 
 export type Audience = 'admin' | 'customer';
 export interface ClientInfo {
@@ -409,6 +409,7 @@ export interface MobileSignupDetails {
   gender: 'MALE' | 'FEMALE' | 'OTHER';
   email?: string;
   occupation?: string;
+  referralCode?: string;
   address: { line1: string; line2?: string; city: string; district?: string; state: string; pincode: string };
   password: string;
 }
@@ -475,6 +476,7 @@ export async function completeMobileSignup(signupToken: string, input: MobileSig
         },
       },
     });
+    if (input.referralCode) await linkReferrer(tx, customer.id, input.referralCode);
     await ensureReferralCode(customer.id, tx);
     return { customerNo, customerId: customer.id, userId: user.id };
   });

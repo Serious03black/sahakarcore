@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { as, balance, fundedCustomer, idem, ledgerIsBalanced, openAccount, prisma, registerCustomer, team, uniq, type Team } from './helpers';
+import { api, as, balance, captureSmsOtp, deposit, fundedCustomer, idem, ledgerIsBalanced, loginCustomer, openAccount, PASSWORD, prisma, registerCustomer, team, uniq, type Team } from './helpers';
 import { currentPeriod, maskName, previousPeriod } from '../src/modules/referrals/referrals.service';
-import { todayStr } from '../src/shared/dates';
+import { addMonths, todayStr } from '../src/shared/dates';
 
 let t: Team;
 beforeAll(async () => {
@@ -135,5 +135,148 @@ describe('referral commission', () => {
     expect((await as(t.fdrd).post(`/api/v1/chit-fund/installments/${inst.id}/pay`, { mode: 'SAVINGS_TRANSFER', savingsAccountId: payer.savingsId, idempotencyKey: idem() })).status).toBe(201);
     const r = await as(t.csa).post(`/api/v1/customers/${payer.customer.id}/referrer`, { referralCode: code });
     expect(r.body.error.code).toBe('REFERRAL_TOO_LATE');
+  });
+});
+
+describe('FD referral commission', () => {
+  it('pays 0.5% yearly when referrer has an active FD and 0.3% yearly when referrer has no FD, hiding referrer from referred customer', async () => {
+    // 1. Existing FD holder referrer (should earn 0.50% p.a. = Rs 500.00/yr on Rs 1,00,000 FD)
+    const fdReferrer = await fundedCustomer(t, '50000.00');
+    const fdScheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-REGULAR' } });
+    expect(fdScheme.interest_rate.toFixed(4)).toBe('6.5000');
+    await openAccount(t, {
+      customerId: fdReferrer.customer.id,
+      accountTypeCode: 'FD',
+      schemeId: fdScheme.id,
+      amount: '25000.00',
+      tenureMonths: 24,
+      fundingSource: 'SAVINGS_TRANSFER',
+      fundingAccountId: fdReferrer.savingsId,
+      params: { payoutAccountId: fdReferrer.savingsId },
+    });
+    const refCodeA = (await as({ token: fdReferrer.token }).get('/api/v1/me/referrals')).body.data.referralCode as string;
+
+    // Referred customer B opens a Rs 1,00,000 FD for 24 months (2 years)
+    const custB = await fundedCustomer(t, '105000.00');
+    expect((await as(t.csa).post(`/api/v1/customers/${custB.customer.id}/referrer`, { referralCode: refCodeA })).status).toBe(200);
+    const fdBAccountId = await openAccount(t, {
+      customerId: custB.customer.id,
+      accountTypeCode: 'FD',
+      schemeId: fdScheme.id,
+      amount: '100000.00',
+      tenureMonths: 24,
+      fundingSource: 'SAVINGS_TRANSFER',
+      fundingAccountId: custB.savingsId,
+      params: { payoutAccountId: custB.savingsId },
+    });
+    const fdB = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdBAccountId } });
+
+    // Backdate FD start_date and referred_at to 13 months ago so Year 1 is completed, Year 2 is not yet due
+    const start13mAgo = addMonths(new Date(`${todayStr()}T00:00:00.000Z`), -13);
+    await prisma.fd_accounts.update({ where: { id: fdB.id }, data: { start_date: start13mAgo, maturity_date: addMonths(start13mAgo, 24) } });
+    await prisma.customers.update({ where: { id: custB.customer.id }, data: { referred_at: start13mAgo } });
+
+    const runY1 = await as(t.manager).post('/api/v1/referrals/run', { type: 'FD' });
+    expect(runY1.status, JSON.stringify(runY1.body)).toBe(200);
+    expect(runY1.body.data.fd.created).toBe(1);
+    expect(runY1.body.data.fd.credited).toBe(1);
+
+    const rcY1 = await prisma.referral_commissions.findFirstOrThrow({ where: { fd_account_id: fdB.id, fd_year: 1 } });
+    expect(rcY1.source_type).toBe('FD');
+    expect(rcY1.base_amount.toFixed(2)).toBe('100000.00');
+    expect(rcY1.rate_percent.toFixed(4)).toBe('0.5000');
+    expect(rcY1.amount.toFixed(2)).toBe('500.00');
+    expect((await balance(fdReferrer.savingsId)).ledger).toBe('25500.00');
+
+    // Re-running does not double pay Year 1; advancing asOfDate by 12 months pays Year 2
+    const rerun = await as(t.manager).post('/api/v1/referrals/run', { type: 'FD' });
+    expect(rerun.body.data.fd.created).toBe(0);
+
+    const futureAsOf = addMonths(new Date(`${todayStr()}T00:00:00.000Z`), 12).toISOString().slice(0, 10);
+    const runY2 = await as(t.manager).post('/api/v1/referrals/run', { type: 'FD', asOfDate: futureAsOf });
+    expect(runY2.body.data.fd.created).toBe(1);
+    const rcY2 = await prisma.referral_commissions.findFirstOrThrow({ where: { fd_account_id: fdB.id, fd_year: 2 } });
+    expect(rcY2.amount.toFixed(2)).toBe('500.00');
+    expect((await balance(fdReferrer.savingsId)).ledger).toBe('26000.00');
+
+    // Referrer sees FD earnings; referred customer B sees NOTHING about referrer A
+    const refSummaryA = (await as({ token: fdReferrer.token }).get('/api/v1/me/referrals')).body.data;
+    expect(refSummaryA.hasActiveFd).toBe(true);
+    expect(refSummaryA.totals.earned).toBe('1000.00');
+    expect(refSummaryA.commissions[0].sourceType).toBe('FD');
+
+    const refSummaryB = (await as({ token: custB.token }).get('/api/v1/me/referrals')).body.data;
+    const profB = (await as({ token: custB.token }).get('/api/v1/me/profile')).body.data;
+    expect(JSON.stringify(refSummaryB)).not.toContain(fdReferrer.customer.customer_no);
+    expect(JSON.stringify(refSummaryB)).not.toContain(refCodeA);
+    expect(profB).not.toHaveProperty('referred_by_customer_id');
+
+    // 2. Referral-only customer (no FD) signs up via /signup, refers someone via signup referralCode -> earns 0.30% p.a.
+    const { result: s1, otp: otp1 } = await captureSmsOtp(() => api().post('/api/v1/auth/customer/signup/request-otp').send({ mobile: '9666666661' }));
+    const v1 = await api().post('/api/v1/auth/customer/signup/verify-otp').send({ otpToken: s1.body.data.otpToken, code: otp1 });
+    const c1 = await api().post('/api/v1/auth/customer/signup/complete').send({
+      signupToken: v1.body.data.signupToken,
+      fullName: 'Referral Only User',
+      dateOfBirth: '1992-03-15',
+      gender: 'MALE',
+      address: { line1: '5 Ref Street', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
+      password: PASSWORD,
+    });
+    expect(c1.status).toBe(201);
+    const onlyRefLogin = await loginCustomer(c1.body.data.customerNo, PASSWORD);
+    const onlyRefTok = onlyRefLogin.body.data.accessToken as string;
+    const onlyRefSummary0 = (await as({ token: onlyRefTok }).get('/api/v1/me/referrals')).body.data;
+    expect(onlyRefSummary0.hasActiveFd).toBe(false);
+    const onlyRefCode = onlyRefSummary0.referralCode as string;
+
+    // Referred customer C signs up with onlyRefCode during /signup!
+    const { result: s2, otp: otp2 } = await captureSmsOtp(() => api().post('/api/v1/auth/customer/signup/request-otp').send({ mobile: '9666666662' }));
+    const v2 = await api().post('/api/v1/auth/customer/signup/verify-otp').send({ otpToken: s2.body.data.otpToken, code: otp2 });
+    const c2 = await api().post('/api/v1/auth/customer/signup/complete').send({
+      signupToken: v2.body.data.signupToken,
+      fullName: 'Referred Via Signup',
+      dateOfBirth: '1994-07-20',
+      gender: 'FEMALE',
+      referralCode: onlyRefCode,
+      address: { line1: '8 New Lane', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
+      password: PASSWORD,
+    });
+    expect(c2.status, JSON.stringify(c2.body)).toBe(201);
+    const custC = await prisma.customers.findUniqueOrThrow({ where: { customer_no: c2.body.data.customerNo } });
+    // Complete KYC for C and open a Rs 1,00,000 FD
+    const kycC = await as(t.csa).post(`/api/v1/customers/${custC.id}/kyc`, { idType: 'PAN', idNumber: `REFPN${Math.floor(1000 + Math.random() * 8999)}K` });
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+    await api().post(`/api/v1/customers/${custC.id}/documents`).set('Authorization', `Bearer ${t.csa.token}`).field('docType', 'PHOTO').attach('file', PNG, 'p.png');
+    await api().post(`/api/v1/customers/${custC.id}/documents`).set('Authorization', `Bearer ${t.csa.token}`).field('docType', 'ID_PROOF').attach('file', PNG, 'i.png');
+    await as(t.manager).post(`/api/v1/kyc/${kycC.body.data.id}/verify`, { status: 'VERIFIED' });
+
+    const savC = await openAccount(t, { customerId: custC.id, accountTypeCode: 'SAVINGS' });
+    await deposit(t, savC, '105000.00');
+    const fdCId = await openAccount(t, {
+      customerId: custC.id,
+      accountTypeCode: 'FD',
+      schemeId: fdScheme.id,
+      amount: '100000.00',
+      tenureMonths: 12,
+      fundingSource: 'SAVINGS_TRANSFER',
+      fundingAccountId: savC,
+      params: { payoutAccountId: savC },
+    });
+    const fdC = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdCId } });
+    await prisma.fd_accounts.update({ where: { id: fdC.id }, data: { start_date: start13mAgo, maturity_date: addMonths(start13mAgo, 12) } });
+    await prisma.customers.update({ where: { id: custC.id }, data: { referred_at: start13mAgo } });
+
+    const runOnly = await as(t.manager).post('/api/v1/referrals/run', { type: 'FD' });
+    expect(runOnly.body.data.fd.created).toBe(1);
+    const rcOnly = await prisma.referral_commissions.findFirstOrThrow({ where: { fd_account_id: fdC.id, fd_year: 1 } });
+    expect(rcOnly.rate_percent.toFixed(4)).toBe('0.3000');
+    expect(rcOnly.amount.toFixed(2)).toBe('300.00');
+    // Referral-only user has no savings account yet -> stays PENDING_ACCOUNT until they open one
+    expect(rcOnly.status).toBe('PENDING_ACCOUNT');
+
+    const onlySummary1 = (await as({ token: onlyRefTok }).get('/api/v1/me/referrals')).body.data;
+    expect(onlySummary1.totals.earned).toBe('300.00');
+    expect(onlySummary1.totals.pending).toBe('300.00');
+    expect(await ledgerIsBalanced()).toBe(true);
   });
 });
