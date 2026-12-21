@@ -5,13 +5,13 @@ import { prisma } from '../../database/prisma';
 import { customer } from '../../middleware/auth';
 import { validate } from '../../middleware/common';
 import { ah, dateString, idempotencyKey, idParam, moneyString, ok, paged, pageArgs, paginationQuery } from '../../shared/http';
-import { badRequest, notFound, unprocessable } from '../../shared/errors';
+import { forbidden, notFound, unprocessable } from '../../shared/errors';
 import { D } from '../../shared/money';
 import { maskAccount, maskEmail, maskMobile } from '../../shared/crypto';
 import { nextValue } from '../../shared/sequences';
 import { balanceView } from '../accounts/accounts.routes';
 import { accountStatement } from '../accounts/statement.service';
-import { applicationBody, applicationDetail, cancelApplication, createApplication, submitApplication } from '../accounts/applications.service';
+import { applicationDetail, cancelApplication } from '../accounts/applications.service';
 import { createLoanApplication, foreclosureQuote, loadLoan, loanApplicationBody, loanPosition, repay, submitLoanApplication } from '../loans/loans.service';
 import { loadRd, payInstallments, rdDues } from '../rd/rd.service';
 import { loadDd, missedCollections } from '../daily-deposit/dd.service';
@@ -32,6 +32,10 @@ export const meRouter = Router();
 meRouter.use(...customer);
 
 const cid = (req: Request) => req.auth!.customerId!;
+
+const branchOnlyOpening = ah(async () => {
+  throw forbidden('BRANCH_ONLY_ACCOUNT_OPENING', 'Accounts can only be opened at the branch through the Accountant, Manager, or CEO.');
+});
 
 async function myAccount(req: Request, accountId: number) {
   const acc = await prisma.accounts.findFirst({ where: { id: accountId, customer_id: cid(req) }, include: { account_type: true, balance: true } });
@@ -91,17 +95,23 @@ meRouter.get('/profile', ah(async (req, res) => {
   ok(res, { ...profile, mobileMasked: maskMobile(c.mobile), emailMasked: c.email ? maskEmail(c.email) : null });
 }));
 
+meRouter.put('/profile', branchOnlyOpening);
+
 // ------------------------------------------------------------------ referrals (the customer as REFERRER only)
 meRouter.get('/referrals', ah(async (req, res) => ok(res, await referralSummaryFor(cid(req)))));
 
 meRouter.get('/kyc', ah(async (req, res) => {
   const c = await prisma.customers.findUniqueOrThrow({ where: { id: cid(req) }, select: { kyc_status: true } });
   const [records, documents] = await Promise.all([
-    prisma.customer_kyc.findMany({ where: { customer_id: cid(req) }, select: { id_type: true, id_number_last4: true, status: true, verified_at: true, remarks: true } }),
-    prisma.customer_documents.findMany({ where: { customer_id: cid(req), deleted_at: null }, select: { id: true, doc_type: true, original_name: true, created_at: true } }),
+    prisma.customer_kyc.findMany({ where: { customer_id: cid(req) }, select: { id: true, id_type: true, id_number_last4: true, status: true, verified_at: true, remarks: true } }),
+    prisma.customer_documents.findMany({ where: { customer_id: cid(req), deleted_at: null }, select: { id: true, doc_type: true, original_name: true, size_bytes: true, created_at: true } }),
   ]);
   ok(res, { kycStatus: c.kyc_status, records: records.map((r) => ({ ...r, idNumberMasked: `XXXX${r.id_number_last4}` })), documents });
 }));
+
+meRouter.post('/kyc', branchOnlyOpening);
+meRouter.post('/documents', branchOnlyOpening);
+meRouter.delete('/documents/:id', branchOnlyOpening);
 
 // ------------------------------------------------------------------ accounts & statements
 meRouter.get('/accounts', ah(async (req, res) => {
@@ -274,11 +284,6 @@ meRouter.get('/products', ah(async (_req, res) => {
   ok(res, { fd, rd, loans, chitGroups: groups });
 }));
 
-const onlineApplication = applicationBody.omit({ customerId: true, nominee: true }).extend({
-  accountTypeCode: z.enum(['RD', 'FD']),
-  fundingSource: z.enum(['NONE', 'SAVINGS_TRANSFER']).default('NONE'),
-});
-
 meRouter.get('/applications', ah(async (req, res) => {
   const [accounts, loans] = await Promise.all([
     prisma.account_applications.findMany({ where: { customer_id: cid(req) }, include: { account_type: true }, orderBy: { id: 'desc' } }),
@@ -288,16 +293,8 @@ meRouter.get('/applications', ah(async (req, res) => {
   ok(res, { accounts, loans: loans.map(({ verification_notes: _n, created_by: _c, ...l }) => l) });
 }));
 
-meRouter.post('/applications', validate(onlineApplication), ah(async (req, res) => {
-  if (req.body.fundingSource === 'SAVINGS_TRANSFER') {
-    if (!req.body.fundingAccountId) throw badRequest('FUNDING_ACCOUNT_REQUIRED');
-    await mySavings(req, req.body.fundingAccountId);
-  }
-  const app = await createApplication({ ...req.body, customerId: cid(req) }, req.auth!.userId, 'ONLINE');
-  const submitted = await submitApplication(app.id, req.auth!.userId);
-  await auditReq(req, 'ONLINE_APPLICATION_SUBMITTED', 'ACCOUNT_APPLICATION', app.id);
-  ok(res, submitted, 201);
-}));
+meRouter.post('/applications', branchOnlyOpening);
+meRouter.post('/applications/:id/submit', branchOnlyOpening);
 
 meRouter.get('/applications/:id', validate(idParam, 'params'), ah(async (req, res) => {
   const owned = await prisma.account_applications.findFirst({ where: { id: Number(req.params.id), customer_id: cid(req) }, select: { id: true } });

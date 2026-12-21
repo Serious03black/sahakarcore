@@ -65,6 +65,7 @@ enum KycStatus {
 
 enum ProductCategory {
   SAVINGS
+  CURRENT
   RECURRING_DEPOSIT
   FIXED_DEPOSIT
   DAILY_DEPOSIT

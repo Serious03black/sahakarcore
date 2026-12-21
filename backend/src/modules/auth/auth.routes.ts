@@ -6,7 +6,7 @@ import { authenticate } from '../../middleware/auth';
 import { authLimiter, csrfProtect, validate } from '../../middleware/common';
 import { ah, ok } from '../../shared/http';
 import { randomToken } from '../../shared/crypto';
-import { notFound } from '../../shared/errors';
+import { forbidden, notFound } from '../../shared/errors';
 import { auditReq, audit, logEmployeeActivity } from '../audit/audit.service';
 import * as svc from './auth.service';
 
@@ -208,48 +208,13 @@ authRouter.delete(
 // ---- customer self-service signup, activation and password reset (public, rate limited)
 const customerNo = z.string().trim().min(3).max(20);
 const mobile10 = z.string().trim().regex(/^\d{10}$/, 'INVALID_MOBILE');
-const signupDetailsBody = z.object({
-  signupToken: z.string().min(10),
-  fullName: z.string().trim().min(2).max(120),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
-  email: z.string().trim().email().max(160).optional().or(z.literal('').transform(() => undefined)),
-  occupation: z.string().trim().max(80).optional().or(z.literal('').transform(() => undefined)),
-  referralCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,12}$/, 'REFERRAL_CODE_INVALID').optional().or(z.literal('').transform(() => undefined)),
-  address: z.object({
-    line1: z.string().trim().min(3).max(160),
-    line2: z.string().trim().max(160).optional().or(z.literal('').transform(() => undefined)),
-    city: z.string().trim().min(2).max(80),
-    district: z.string().trim().max(80).optional().or(z.literal('').transform(() => undefined)),
-    state: z.string().trim().min(2).max(80).default('Maharashtra'),
-    pincode: z.string().trim().regex(/^\d{6}$/),
-  }),
-  password: z.string().min(1).max(128),
-});
 
-authRouter.post(
-  '/customer/signup/request-otp',
-  authLimiter,
-  validate(z.object({ mobile: mobile10 })),
-  ah(async (req, res) => ok(res, await svc.requestMobileSignupOtp(req.body.mobile))),
-);
-authRouter.post(
-  '/customer/signup/verify-otp',
-  authLimiter,
-  validate(z.object({ otpToken: z.string().min(10), code: z.string().regex(/^\d{6}$/) })),
-  ah(async (req, res) => ok(res, await svc.verifyMobileSignupOtp(req.body.otpToken, req.body.code))),
-);
-authRouter.post(
-  '/customer/signup/complete',
-  authLimiter,
-  validate(signupDetailsBody),
-  ah(async (req, res) => {
-    const { signupToken, ...details } = req.body as z.infer<typeof signupDetailsBody>;
-    const r = await svc.completeMobileSignup(signupToken, details);
-    await audit({ actorUserId: r.userId, action: 'CUSTOMER_SELF_REGISTERED', entityType: 'CUSTOMER', entityId: r.customerId, details: { customerNo: r.customerNo }, ip: req.ctx.ip, requestId: req.ctx.requestId });
-    ok(res, { registered: true, customerNo: r.customerNo }, 201);
-  }),
-);
+const signupDisabled = ah(async () => {
+  throw forbidden('SELF_SIGNUP_DISABLED', 'Customer accounts can only be opened at the branch through the Accountant, Manager, or CEO.');
+});
+authRouter.post('/customer/signup/request-otp', authLimiter, signupDisabled);
+authRouter.post('/customer/signup/verify-otp', authLimiter, signupDisabled);
+authRouter.post('/customer/signup/complete', authLimiter, signupDisabled);
 authRouter.post(
   '/customer/activate',
   authLimiter,

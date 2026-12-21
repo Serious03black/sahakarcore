@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, CornerUpLeft, XCircle } from 'lucide-react';
+import { CheckCircle2, CornerUpLeft, Download, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useAction, useFilters, useGet, useList } from '@/lib/hooks';
 import { dateTime, inr } from '@/lib/format';
-import { Button, Card, ErrorBox, KV, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs } from '@/components/ui';
+import { Button, Card, ErrorBox, KV, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, useToast } from '@/components/ui';
 import { DataTable, FilterBar, SearchBox } from '@/components/DataTable';
 import { ApprovalTimeline, BackLink, CommentModal } from '@/components/domain';
 
@@ -60,6 +60,7 @@ export function ApprovalDetailPage() {
   const { id } = useParams();
   const { t, ts, tn } = useI18n();
   const { can, me, hasRole } = useAuth();
+  const toast = useToast();
   const [act, setAct] = useState<'approve' | 'reject' | 'return' | null>(null);
   const a = useGet<any>(`/approvals/${id}`);
   const m = useAction((c: string) => api.post(`/approvals/${id}/${act}`, { comments: c || undefined }), { success: (r: any) => `${t('apr.recorded')} · ${ts(r?.status)}`, onDone: () => setAct(null), silentError: true });
@@ -98,7 +99,7 @@ export function ApprovalDetailPage() {
               [t('apr.summary'), x.summary],
               [t('c.amount'), x.amount ? inr(x.amount) : '—'],
               [t('c.no'), e.applicationNo ?? e.txnNo ?? e.requestNo ?? '—'],
-              [t('c.customer'), e.customer ? <Link className="text-brand-700 hover:underline" to={`/customers/${e.customer.id}`}>{e.customer.full_name} ({e.customer.customer_no})</Link> : '—'],
+              [t('c.customer'), e.customer?.id ? <Link className="text-brand-700 hover:underline" to={`/customers/${e.customer.id}`}>{e.customer.full_name} ({e.customer.customer_no})</Link> : e.customer ? `${e.customer.full_name} (${e.customer.customer_no})` : '—'],
               ['KYC', e.customer?.kyc_status ? <StatusBadge status={e.customer.kyc_status} /> : '—'],
               [t('c.product'), e.product ? tn(e.product) : '—'],
               [t('c.tenure'), e.tenureMonths ? `${e.tenureMonths} ${t('c.months')}` : '—'],
@@ -109,6 +110,48 @@ export function ApprovalDetailPage() {
             ]} />
             <ExtraEntity entity={e} />
           </Card>
+          {x.entity_type === 'ACCOUNT_APPLICATION' && e.customer && (e.customer.documents?.length > 0 || e.customer.kyc_records?.length > 0 || e.customer.addresses?.length > 0) && (
+            <Card title={t('cust.documents')}>
+              {e.customer.addresses?.[0] && (
+                <div className="mb-3 text-sm text-slate-700">
+                  <b>{t('cust.address')}:</b> {[e.customer.addresses[0].line1, e.customer.addresses[0].line2, e.customer.addresses[0].city, e.customer.addresses[0].state, e.customer.addresses[0].pincode].filter(Boolean).join(', ')}
+                </div>
+              )}
+              {e.customer.kyc_records?.length > 0 && (
+                <div className="mb-3">
+                  <div className="mb-1 text-xs font-medium uppercase text-slate-500">{t('kyc.records')}</div>
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {e.customer.kyc_records.map((k: any) => (
+                      <li key={k.id} className="flex items-center justify-between py-1.5">
+                        <span>{t(`id.${k.id_type}`)} · <span className="font-mono">•••• {k.id_number_last4}</span></span>
+                        <StatusBadge status={k.status} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {e.customer.documents?.length > 0 && (
+                <div>
+                  <div className="mb-1 text-xs font-medium uppercase text-slate-500">{t('cust.documents')}</div>
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {e.customer.documents.map((doc: any) => (
+                      <li key={doc.id} className="flex items-center justify-between gap-2 py-1.5">
+                        <div className="min-w-0">
+                          <span className="font-medium">{t(`doc.${doc.doc_type}`)}</span>
+                          <span className="ml-2 text-xs text-slate-500">{doc.original_name}</span>
+                        </div>
+                        {can('documents.read') && (
+                          <Button size="sm" variant="secondary" onClick={() => api.download(`/documents/${doc.id}/download`, doc.original_name).catch(toast.err)}>
+                            <Download className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </Card>
+          )}
           <Card title={t('apr.trail')}><ApprovalTimeline approval={x} /></Card>
         </div>
         <Card title={t('apr.rules')}>

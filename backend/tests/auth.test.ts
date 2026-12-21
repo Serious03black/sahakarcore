@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { api, as, captureSmsOtp, loginEmployee, makeStaff, PASSWORD, prisma, team, uniq, type Team } from './helpers';
+import { api, as, loginEmployee, makeStaff, PASSWORD, prisma, team, uniq, type Team } from './helpers';
 import { createStaff } from '../prisma/seed';
 import { totp } from '../src/shared/totp';
 
@@ -128,84 +128,17 @@ describe('password storage', () => {
   });
 });
 
-describe('customer login and signup OTP', () => {
-  it('supports mobile-first self-signup (Mobile -> OTP -> Details) and 2-step OTP login with resend', async () => {
+describe('customer login OTP and disabled self-signup', () => {
+  it('blocks public customer self-signup (branch-only account opening)', async () => {
     const mobile = '9876543210';
-
-    // 1. Customer enters mobile number and requests SMS OTP
-    const { result: reqOtp, otp: signupOtp } = await captureSmsOtp(() =>
-      api().post('/api/v1/auth/customer/signup/request-otp').send({ mobile }),
-    );
-    expect(reqOtp.status).toBe(200);
-    expect(reqOtp.body.data.sent).toBe(true);
-    const signupOtpToken = reqOtp.body.data.otpToken as string;
-    expect(signupOtpToken).toBeTruthy();
-
-    // 2. Wrong OTP fails; valid OTP returns a signupToken
-    const badSignupOtp = await api().post('/api/v1/auth/customer/signup/verify-otp').send({
-      otpToken: signupOtpToken,
-      code: signupOtp === '000000' ? '111111' : '000000',
-    });
-    expect(badSignupOtp.status).toBe(400);
-    expect(badSignupOtp.body.error.code).toBe('CODE_INVALID_OR_EXPIRED');
-
-    const goodSignupOtp = await api().post('/api/v1/auth/customer/signup/verify-otp').send({ otpToken: signupOtpToken, code: signupOtp });
-    expect(goodSignupOtp.status).toBe(200);
-    const signupToken = goodSignupOtp.body.data.signupToken as string;
-    expect(signupToken).toBeTruthy();
-
-    // 3. Customer fills further details + password to create customer and portal login
-    const completeBody = {
-      signupToken,
-      fullName: 'Test Self Customer',
-      dateOfBirth: '1994-05-12',
-      gender: 'FEMALE',
-      email: 'self@example.invalid',
-      address: { line1: '42 MG Road', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
-      password: PASSWORD,
-    };
-    const completed = await api().post('/api/v1/auth/customer/signup/complete').send(completeBody);
-    expect(completed.status).toBe(201);
-    expect(completed.body.data.registered).toBe(true);
-    const custNo = completed.body.data.customerNo as string;
-    expect(custNo).toMatch(/^C\d{7}$/);
-
-    // Reusing signupToken is rejected
-    expect((await api().post('/api/v1/auth/customer/signup/complete').send(completeBody)).status).toBe(401);
-
-    // 4. Customer login requires OTP verification before issuing tokens
-    const { result: step1, otp: loginOtp1 } = await captureSmsOtp(() =>
-      api().post('/api/v1/auth/customer/login').send({ username: custNo, password: PASSWORD }),
-    );
-    expect(step1.status).toBe(200);
-    expect(step1.body.data.otpRequired).toBe(true);
-    expect(step1.body.data.accessToken).toBeUndefined();
-    const otpToken = step1.body.data.otpToken as string;
-    expect(otpToken).toBeTruthy();
-
-    // Wrong OTP fails
-    const badLoginOtp = await api().post('/api/v1/auth/customer/login/verify-otp').send({ otpToken, code: loginOtp1 === '000000' ? '111111' : '000000' });
-    expect(badLoginOtp.status).toBe(400);
-    expect(badLoginOtp.body.error.code).toBe('CODE_INVALID_OR_EXPIRED');
-
-    // Resend invalidates previous OTP and sends a new one
-    const { result: resent, otp: loginOtp2 } = await captureSmsOtp(() =>
-      api().post('/api/v1/auth/customer/login/resend-otp').send({ otpToken }),
-    );
-    expect(resent.status).toBe(200);
-    expect(resent.body.data.sent).toBe(true);
-    if (loginOtp2 !== loginOtp1) {
-      expect((await api().post('/api/v1/auth/customer/login/verify-otp').send({ otpToken, code: loginOtp1 })).status).toBe(400);
+    for (const p of [
+      '/api/v1/auth/customer/signup/request-otp',
+      '/api/v1/auth/customer/signup/verify-otp',
+      '/api/v1/auth/customer/signup/complete',
+    ]) {
+      const r = await api().post(p).send({ mobile });
+      expect(r.status, p).toBe(403);
+      expect(r.body.error.code).toBe('SELF_SIGNUP_DISABLED');
     }
-
-    // Valid OTP issues access token and customer refresh cookie
-    const verified = await api().post('/api/v1/auth/customer/login/verify-otp').send({ otpToken, code: loginOtp2 });
-    expect(verified.status).toBe(200);
-    expect(verified.body.data.accessToken).toBeTruthy();
-    expect(cookieValue(cookiesOf(verified), 'sc_rt_customer')).toBeTruthy();
-
-    const me = await as({ token: verified.body.data.accessToken }).get('/api/v1/auth/me');
-    expect(me.status).toBe(200);
-    expect(me.body.data.customer.customerNo).toBe(custNo);
   });
 });

@@ -26,17 +26,21 @@ export function ProductsPage() {
   );
   return (
     <div className="space-y-5">
-      <PageHeader title={t('nav.products')} subtitle={t('prod.help')} />
+      <PageHeader title={t('nav.products')} subtitle={t('prod.openAtBranch')} />
+      <Section title={`${t('p.SAVINGS')} / ${t('p.CURRENT')}`}>
+        <Tile name={t('p.SAVINGS')} rate="—" lines={[t('open.desc.SAVINGS'), t('prod.openAtBranch')]} />
+        <Tile name={t('p.CURRENT')} rate="—" lines={[t('open.desc.CURRENT'), t('prod.openAtBranch')]} />
+      </Section>
       <Section title={t('p.FD')}>
         {!x.fd.length ? <Empty /> : x.fd.map((s: any) => (
-          <Tile key={s.id} name={tn(s)} rate={pct(s.interest_rate)} to={`/apply/fd?scheme=${s.id}`}
-            lines={[`${t('prod.amount')}: ${inr(s.min_amount)} – ${inr(s.max_amount)}`, `${t('c.tenure')}: ${s.min_tenure_months}–${s.max_tenure_months}`, `${t('fd.seniorBonus')}: +${pct(s.senior_citizen_bonus)}`, `${t('fd.compounding')}: ${t(`comp.${s.compounding}`)}`]} />
+          <Tile key={s.id} name={tn(s)} rate={pct(s.interest_rate)}
+            lines={[`${t('prod.amount')}: ${inr(s.min_amount)} – ${inr(s.max_amount)}`, `${t('c.tenure')}: ${s.min_tenure_months}–${s.max_tenure_months}`, `${t('fd.seniorBonus')}: +${pct(s.senior_citizen_bonus)}`, `${t('fd.compounding')}: ${t(`comp.${s.compounding}`)}`, t('prod.openAtBranch')]} />
         ))}
       </Section>
       <Section title={t('p.RD')}>
         {!x.rd.length ? <Empty /> : x.rd.map((s: any) => (
-          <Tile key={s.id} name={tn(s)} rate={pct(s.interest_rate)} to={`/apply/rd?scheme=${s.id}`}
-            lines={[`${t('rd.minInstallment')}: ${inr(s.min_installment)} (${t('rd.multipleOf', { n: inr(s.installment_multiple) })})`, `${t('c.tenure')}: ${s.min_tenure_months}–${s.max_tenure_months}`, `${t('rd.penalty')}: ${inr(s.penalty_per_hundred)} / ₹100 ${t('prod.afterGrace', { n: s.grace_days })}`]} />
+          <Tile key={s.id} name={tn(s)} rate={pct(s.interest_rate)}
+            lines={[`${t('rd.minInstallment')}: ${inr(s.min_installment)} (${t('rd.multipleOf', { n: inr(s.installment_multiple) })})`, `${t('c.tenure')}: ${s.min_tenure_months}–${s.max_tenure_months}`, `${t('rd.penalty')}: ${inr(s.penalty_per_hundred)} / ₹100 ${t('prod.afterGrace', { n: s.grace_days })}`, t('prod.openAtBranch')]} />
         ))}
       </Section>
       <Section title={t('p.LOAN')}>
@@ -194,7 +198,9 @@ export function ApplicationDetailPage() {
         ]} />
       </Card>
       <History rows={x.history} />
-      {['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(x.status) && <Button variant="danger" className="w-full" onClick={() => setConfirm(true)}>{t('app.cancelTitle')}</Button>}
+      {['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(x.status) && (
+        <Button variant="danger" className="w-full" onClick={() => setConfirm(true)}>{t('app.cancelTitle')}</Button>
+      )}
       <Modal open={confirm} onClose={() => setConfirm(false)} title={t('app.cancelTitle')}>
         <p className="text-sm">{t('app.cancelConfirm')}</p>
         <div className="mt-4 flex justify-end gap-2">

@@ -11,6 +11,7 @@
 export const ROLES = [
   { code: 'SUPER_ADMIN', name: 'CEO / Super Admin', rank: 100, description: 'Chief executive: final approvals, institution settings, full oversight' },
   { code: 'MANAGER', name: 'Branch Manager', rank: 80, description: 'Employee administration, first-level approvals, daily operations' },
+  { code: 'ACCOUNTANT', name: 'Accountant', rank: 50, description: 'Accounting, ledger, customer & account opening, KYC document capture, financial reports' },
   { code: 'CUSTOMER_SERVICE_ASSOCIATE', name: 'Customer Service Associate', rank: 40, description: 'Customer registration, KYC, account applications' },
   { code: 'CASHIER', name: 'Cashier', rank: 40, description: 'Cash deposits, withdrawals, cash sessions' },
   { code: 'FD_RD_OPERATOR', name: 'FD/RD Operator', rank: 40, description: 'FD, RD, Daily Deposit and Chit Fund servicing' },
@@ -106,6 +107,13 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'service_requests.read', 'service_requests.manage', 'sales_team.oversee', 'referrals.read', 'referrals.manage',
     'staff_commissions.read', 'staff_commissions.manage',
   ],
+  ACCOUNTANT: [
+    'dashboard.view', 'customers.read', 'customers.create', 'customers.update', 'kyc.manage', 'documents.upload',
+    'documents.read', 'applications.read', 'applications.create', 'applications.cancel', 'approvals.read',
+    'accounts.read', 'transactions.read', 'ledger.read', 'ledger.day_close', 'ledger.reconcile', 'deposits.read',
+    'loans.read', 'loans.create', 'payments.read', 'reports.operational', 'reports.financial', 'settings.read',
+    'service_requests.read', 'service_requests.manage', 'referrals.read', 'referrals.manage', 'staff_commissions.read',
+  ],
   CUSTOMER_SERVICE_ASSOCIATE: [
     'dashboard.view', 'customers.read', 'customers.create', 'customers.update', 'kyc.manage', 'documents.upload',
     'documents.read', 'applications.read', 'applications.create', 'applications.cancel', 'approvals.read',
@@ -161,6 +169,7 @@ export const LEDGER_ACCOUNTS: Array<{
   { code: '2102', name: 'Fixed Deposits', name_mr: 'मुदत ठेवी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2100', is_postable: true },
   { code: '2103', name: 'Recurring Deposits', name_mr: 'आवर्ती ठेवी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2100', is_postable: true },
   { code: '2104', name: 'Daily Deposits', name_mr: 'दैनिक ठेवी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2100', is_postable: true },
+  { code: '2105', name: 'Current Deposits', name_mr: 'चालू ठेवी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2100', is_postable: true },
   { code: '2200', name: 'Chit Fund', name_mr: 'भिशी निधी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2000', is_postable: false },
   { code: '2201', name: 'Chit Subscriptions Pool', name_mr: 'भिशी वर्गणी', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2200', is_postable: true },
   { code: '2202', name: 'Chit Dividend Payable', name_mr: 'भिशी लाभांश देय', account_type: 'LIABILITY', normal_balance: 'CREDIT', parent: '2200', is_postable: true },
@@ -189,6 +198,7 @@ export const LEDGER_MAPPINGS: Array<{ mapping_key: string; code: string; descrip
   { mapping_key: 'DD_COLLECTION_IN_TRANSIT', code: '1310', description: 'Daily deposit cash held by agents until remitted to a cashier' },
   { mapping_key: 'LOANS_RECEIVABLE', code: '1401', description: 'Loan principal outstanding (loan account sub-ledger)' },
   { mapping_key: 'SAVINGS_DEPOSITS', code: '2101', description: 'Savings account deposits' },
+  { mapping_key: 'CURRENT_DEPOSITS', code: '2105', description: 'Current account deposits' },
   { mapping_key: 'FD_DEPOSITS', code: '2102', description: 'Fixed deposits' },
   { mapping_key: 'RD_DEPOSITS', code: '2103', description: 'Recurring deposits' },
   { mapping_key: 'DD_DEPOSITS', code: '2104', description: 'Daily deposits' },
@@ -207,6 +217,7 @@ export const LEDGER_MAPPINGS: Array<{ mapping_key: string; code: string; descrip
 
 export const ACCOUNT_TYPES = [
   { code: 'SAVINGS', category: 'SAVINGS', name_en: 'Saving Account', name_mr: 'बचत खाते', number_code: '10', opening_workflow_code: 'ACCOUNT_OPENING', control_mapping_key: 'SAVINGS_DEPOSITS', allow_cash_deposit: true, allow_cash_withdrawal: true },
+  { code: 'CURRENT', category: 'CURRENT', name_en: 'Current Account', name_mr: 'चालू खाते', number_code: '15', opening_workflow_code: 'ACCOUNT_OPENING', control_mapping_key: 'CURRENT_DEPOSITS', allow_cash_deposit: true, allow_cash_withdrawal: true },
   { code: 'RD', category: 'RECURRING_DEPOSIT', name_en: 'Recurring Deposit', name_mr: 'आवर्ती ठेव', number_code: '20', opening_workflow_code: 'ACCOUNT_OPENING', control_mapping_key: 'RD_DEPOSITS', allow_cash_deposit: false, allow_cash_withdrawal: false },
   { code: 'FD', category: 'FIXED_DEPOSIT', name_en: 'Fixed Deposit', name_mr: 'मुदत ठेव', number_code: '30', opening_workflow_code: 'ACCOUNT_OPENING', control_mapping_key: 'FD_DEPOSITS', allow_cash_deposit: false, allow_cash_withdrawal: false },
   { code: 'DAILY_DEPOSIT', category: 'DAILY_DEPOSIT', name_en: 'Daily Deposit', name_mr: 'दैनिक ठेव', number_code: '40', opening_workflow_code: 'ACCOUNT_OPENING', control_mapping_key: 'DD_DEPOSITS', allow_cash_deposit: false, allow_cash_withdrawal: false },

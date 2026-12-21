@@ -6,7 +6,7 @@ type Dict = Record<string, string>;
 
 export const enPages: Dict = {
   // ---- roles / actions / entity types
-  'role.SUPER_ADMIN': 'CEO / Super Admin', 'role.MANAGER': 'Manager', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'Customer Service Associate', 'role.CASHIER': 'Cashier',
+  'role.SUPER_ADMIN': 'CEO / Super Admin', 'role.MANAGER': 'Manager', 'role.ACCOUNTANT': 'Accountant', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'Customer Service Associate', 'role.CASHIER': 'Cashier',
   'role.FD_RD_OPERATOR': 'FD/RD Operator', 'role.SALES_EXECUTIVE': 'Sales Executive', 'role.TELECALLER': 'Telecaller', 'role.CUSTOMER': 'Customer', 'role.MAKER': 'Maker',
   'act.SUBMIT': 'Submitted', 'act.APPROVE': 'Approve', 'act.REJECT': 'Reject', 'act.RETURN': 'Return for correction', 'act.CANCEL': 'Cancelled', 'act.RESUBMIT': 'Resubmitted',
   'ent.ACCOUNT_APPLICATION': 'Account application', 'ent.LOAN_APPLICATION': 'Loan application', 'ent.TRANSACTION': 'Transaction',
@@ -260,7 +260,7 @@ export const enPages: Dict = {
 };
 
 export const mrPages: Dict = {
-  'role.SUPER_ADMIN': 'मुख्य कार्यकारी अधिकारी', 'role.MANAGER': 'व्यवस्थापक', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'ग्राहक सेवा सहायक', 'role.CASHIER': 'रोखपाल',
+  'role.SUPER_ADMIN': 'मुख्य कार्यकारी अधिकारी', 'role.MANAGER': 'व्यवस्थापक', 'role.ACCOUNTANT': 'लेखापाल', 'role.CUSTOMER_SERVICE_ASSOCIATE': 'ग्राहक सेवा सहायक', 'role.CASHIER': 'रोखपाल',
   'role.FD_RD_OPERATOR': 'ठेव विभाग कर्मचारी', 'role.SALES_EXECUTIVE': 'विक्री अधिकारी', 'role.TELECALLER': 'टेलीकॉलर', 'role.CUSTOMER': 'ग्राहक', 'role.MAKER': 'तयार करणारा',
   'act.SUBMIT': 'सादर केले', 'act.APPROVE': 'मंजूर करा', 'act.REJECT': 'नामंजूर करा', 'act.RETURN': 'दुरुस्तीसाठी परत पाठवा', 'act.CANCEL': 'रद्द केले', 'act.RESUBMIT': 'पुन्हा सादर',
   'ent.ACCOUNT_APPLICATION': 'खाते अर्ज', 'ent.LOAN_APPLICATION': 'कर्ज अर्ज', 'ent.TRANSACTION': 'व्यवहार', 'ent.TRANSACTION_REVERSAL': 'व्यवहार उलटवणे', 'ent.PAYMENT_REQUEST': 'भरणा विनंती',

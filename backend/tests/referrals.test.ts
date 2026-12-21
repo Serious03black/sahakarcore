@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from 'vitest';
-import { api, as, balance, captureSmsOtp, deposit, fundedCustomer, idem, ledgerIsBalanced, loginCustomer, openAccount, PASSWORD, prisma, registerCustomer, team, uniq, type Team } from './helpers';
+import { as, balance, deposit, fundedCustomer, idem, ledgerIsBalanced, openAccount, prisma, registerCustomer, team, uniq, type Team } from './helpers';
 import { currentPeriod, maskName, previousPeriod } from '../src/modules/referrals/referrals.service';
 import { addMonths, todayStr } from '../src/shared/dates';
 
@@ -211,44 +211,16 @@ describe('FD referral commission', () => {
     expect(JSON.stringify(refSummaryB)).not.toContain(refCodeA);
     expect(profB).not.toHaveProperty('referred_by_customer_id');
 
-    // 2. Referral-only customer (no FD) signs up via /signup, refers someone via signup referralCode -> earns 0.30% p.a.
-    const { result: s1, otp: otp1 } = await captureSmsOtp(() => api().post('/api/v1/auth/customer/signup/request-otp').send({ mobile: '9666666661' }));
-    const v1 = await api().post('/api/v1/auth/customer/signup/verify-otp').send({ otpToken: s1.body.data.otpToken, code: otp1 });
-    const c1 = await api().post('/api/v1/auth/customer/signup/complete').send({
-      signupToken: v1.body.data.signupToken,
-      fullName: 'Referral Only User',
-      dateOfBirth: '1992-03-15',
-      gender: 'MALE',
-      address: { line1: '5 Ref Street', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
-      password: PASSWORD,
-    });
-    expect(c1.status).toBe(201);
-    const onlyRefLogin = await loginCustomer(c1.body.data.customerNo, PASSWORD);
-    const onlyRefTok = onlyRefLogin.body.data.accessToken as string;
+    // 2. Referral-only customer (no FD) created at branch, refers customer C -> earns 0.30% p.a.
+    const onlyRef = await fundedCustomer(t, '1000.00');
+    const onlyRefTok = onlyRef.token;
     const onlyRefSummary0 = (await as({ token: onlyRefTok }).get('/api/v1/me/referrals')).body.data;
     expect(onlyRefSummary0.hasActiveFd).toBe(false);
     const onlyRefCode = onlyRefSummary0.referralCode as string;
 
-    // Referred customer C signs up with onlyRefCode during /signup!
-    const { result: s2, otp: otp2 } = await captureSmsOtp(() => api().post('/api/v1/auth/customer/signup/request-otp').send({ mobile: '9666666662' }));
-    const v2 = await api().post('/api/v1/auth/customer/signup/verify-otp').send({ otpToken: s2.body.data.otpToken, code: otp2 });
-    const c2 = await api().post('/api/v1/auth/customer/signup/complete').send({
-      signupToken: v2.body.data.signupToken,
-      fullName: 'Referred Via Signup',
-      dateOfBirth: '1994-07-20',
-      gender: 'FEMALE',
-      referralCode: onlyRefCode,
-      address: { line1: '8 New Lane', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
-      password: PASSWORD,
-    });
-    expect(c2.status, JSON.stringify(c2.body)).toBe(201);
-    const custC = await prisma.customers.findUniqueOrThrow({ where: { customer_no: c2.body.data.customerNo } });
-    // Complete KYC for C and open a Rs 1,00,000 FD
-    const kycC = await as(t.csa).post(`/api/v1/customers/${custC.id}/kyc`, { idType: 'PAN', idNumber: `REFPN${Math.floor(1000 + Math.random() * 8999)}K` });
-    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
-    await api().post(`/api/v1/customers/${custC.id}/documents`).set('Authorization', `Bearer ${t.csa.token}`).field('docType', 'PHOTO').attach('file', PNG, 'p.png');
-    await api().post(`/api/v1/customers/${custC.id}/documents`).set('Authorization', `Bearer ${t.csa.token}`).field('docType', 'ID_PROOF').attach('file', PNG, 'i.png');
-    await as(t.manager).post(`/api/v1/kyc/${kycC.body.data.id}/verify`, { status: 'VERIFIED' });
+    // Referred customer C registered at branch and linked with onlyRefCode
+    const custC = await registerCustomer(t, { name: 'Referred Via Branch' });
+    expect((await as(t.csa).post(`/api/v1/customers/${custC.id}/referrer`, { referralCode: onlyRefCode })).status).toBe(200);
 
     const savC = await openAccount(t, { customerId: custC.id, accountTypeCode: 'SAVINGS' });
     await deposit(t, savC, '105000.00');

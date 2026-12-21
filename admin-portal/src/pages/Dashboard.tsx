@@ -19,7 +19,7 @@ const AXIS = '#64748b';
 
 type Kind = 'ceo' | 'manager' | 'csa' | 'cashier' | 'fd-rd' | 'sales-lead' | 'sales';
 const ROLE_DASH: [string, Kind][] = [
-  ['SUPER_ADMIN', 'ceo'], ['MANAGER', 'manager'], ['CUSTOMER_SERVICE_ASSOCIATE', 'csa'], ['CASHIER', 'cashier'], ['FD_RD_OPERATOR', 'fd-rd'], ['SALES_TEAM_LEADER', 'sales-lead'], ['SALES_EXECUTIVE', 'sales'],
+  ['SUPER_ADMIN', 'ceo'], ['MANAGER', 'manager'], ['ACCOUNTANT', 'manager'], ['CUSTOMER_SERVICE_ASSOCIATE', 'csa'], ['CASHIER', 'cashier'], ['FD_RD_OPERATOR', 'fd-rd'], ['SALES_TEAM_LEADER', 'sales-lead'], ['SALES_EXECUTIVE', 'sales'],
 ];
 
 /** Money strings -> numbers only for chart geometry; every displayed value is formatted from the string. */

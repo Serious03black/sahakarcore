@@ -11,7 +11,7 @@ import { DataTable, FilterBar, SearchBox } from '@/components/DataTable';
 import { ApprovalTimeline, BackLink, CommentModal, CustomerAccountSelect, CustomerPicker, MoneyField, StatusHistory, type CustomerLite } from '@/components/domain';
 
 const APP_STATUSES = ['DRAFT', 'SUBMITTED', 'MANAGER_PENDING', 'CEO_PENDING', 'RETURNED_FOR_CORRECTION', 'REJECTED', 'ACCOUNT_CREATED', 'CANCELLED'];
-const PRODUCT_CODES = ['SAVINGS', 'RD', 'FD', 'DAILY_DEPOSIT', 'CHIT_FUND'] as const;
+const PRODUCT_CODES = ['SAVINGS', 'CURRENT', 'RD', 'FD', 'DAILY_DEPOSIT', 'CHIT_FUND'] as const;
 
 export function ApplicationsPage() {
   const { t, tn } = useI18n();
@@ -65,7 +65,8 @@ const schemeKey: Record<string, string> = { FD: 'FD', RD: 'RD', DAILY_DEPOSIT: '
 
 export function ApplicationNewPage() {
   const { t, tn } = useI18n();
-  const { me } = useAuth();
+  const { me, hasRole } = useAuth();
+  const isApprover = hasRole('MANAGER') || hasRole('SUPER_ADMIN');
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const [customer, setCustomer] = useState<CustomerLite | null>(null);
@@ -134,6 +135,7 @@ export function ApplicationNewPage() {
     <div>
       <BackLink to="/applications" />
       <PageHeader title={t('app.new')} subtitle={t('app.newHelp')} />
+      {isApprover && <div className="mb-4"><Notice kind="warn">{t('app.approverMakerWarning')}</Notice></div>}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title={t('c.customer')}>

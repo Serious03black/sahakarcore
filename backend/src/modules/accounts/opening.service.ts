@@ -32,6 +32,7 @@ export async function validateProduct(
   const activeWindow = { is_active: true, effective_from: { lte: today }, OR: [{ effective_to: null }, { effective_to: { gte: today } }] };
   switch (category) {
     case 'SAVINGS':
+    case 'CURRENT':
       return {};
     case 'FIXED_DEPOSIT': {
       const s = await db.fd_schemes.findFirst({ where: { id: a.schemeId ?? 0, ...activeWindow } });
@@ -241,7 +242,24 @@ export async function activateFd(tx: Tx, fdId: number, actorUserId: number) {
 registerHandler({
   entityType: 'ACCOUNT_APPLICATION',
   async onStatus(tx, id, status, ctx) {
-    const app = await tx.account_applications.findUniqueOrThrow({ where: { id } });
+    const app = await tx.account_applications.findUniqueOrThrow({ where: { id }, include: { account_type: true, customer: true } });
+    // When Manager approves an online Savings/Current application whose customer uploaded KYC docs,
+    // verify any PENDING KYC records and flip customer KYC status to VERIFIED so CEO approval can open the account.
+    if (status === 'MANAGER_APPROVED' && app.channel === 'ONLINE' && ['SAVINGS', 'CURRENT'].includes(app.account_type.category)) {
+      await tx.customer_kyc.updateMany({
+        where: { customer_id: app.customer_id, status: 'PENDING' },
+        data: { status: 'VERIFIED', verified_by: ctx.actorUserId, verified_at: new Date(), remarks: ctx.comments?.slice(0, 255) || 'Verified during application review' },
+      });
+      if (app.customer.kyc_status !== 'VERIFIED') {
+        await tx.customers.update({
+          where: { id: app.customer_id },
+          data: {
+            kyc_status: 'VERIFIED',
+            status: app.customer.status === 'REGISTERED' || app.customer.status === 'KYC_PENDING' ? 'ACTIVE' : app.customer.status,
+          },
+        });
+      }
+    }
     await tx.account_applications.update({ where: { id }, data: { status: status as any } });
     await recordAppStatus(tx, 'ACCOUNT', id, app.status, status, ctx.actorUserId, ctx.comments);
   },
@@ -267,8 +285,34 @@ registerHandler({
   async describe(id) {
     const a = await prisma.account_applications.findUnique({
       where: { id },
-      include: { customer: { select: { id: true, customer_no: true, full_name: true, kyc_status: true } }, account_type: { select: { code: true, name_en: true } } },
+      include: {
+        customer: {
+          select: {
+            id: true,
+            customer_no: true,
+            full_name: true,
+            mobile: true,
+            email: true,
+            kyc_status: true,
+            addresses: { where: { is_primary: true }, take: 1 },
+            kyc_records: { select: { id: true, id_type: true, id_number_last4: true, status: true, remarks: true } },
+            documents: { where: { deleted_at: null }, select: { id: true, doc_type: true, original_name: true, size_bytes: true, created_at: true } },
+          },
+        },
+        account_type: { select: { code: true, name_en: true, name_mr: true } },
+      },
     });
-    return a ? { applicationNo: a.application_no, status: a.status, customer: a.customer, product: a.account_type, amount: a.requested_amount?.toFixed(2) ?? null, tenureMonths: a.tenure_months, link: `/applications/${a.id}` } : null;
+    return a
+      ? {
+          applicationNo: a.application_no,
+          status: a.status,
+          channel: a.channel,
+          customer: a.customer,
+          product: a.account_type,
+          amount: a.requested_amount?.toFixed(2) ?? null,
+          tenureMonths: a.tenure_months,
+          link: `/applications/${a.id}`,
+        }
+      : null;
   },
 });

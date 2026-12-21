@@ -19,7 +19,6 @@ const prof = () => import('./pages/Profile');
 const refs = () => import('./pages/Referrals');
 
 const LoginPage = L(auth, 'LoginPage');
-const SignupPage = L(auth, 'SignupPage');
 const ActivatePage = L(auth, 'ActivatePage');
 const ForgotPage = L(auth, 'ForgotPage');
 const ResetPage = L(auth, 'ResetPage');
@@ -37,7 +36,6 @@ const LoanDetailPage = L(loans, 'LoanDetailPage');
 const EmiCalculatorPage = L(loans, 'EmiCalculatorPage');
 const LoanApplyPage = L(loans, 'LoanApplyPage');
 const ProductsPage = L(apply, 'ProductsPage');
-const ApplyDepositPage = L(apply, 'ApplyDepositPage');
 const ApplicationsPage = L(apply, 'ApplicationsPage');
 const ApplicationDetailPage = L(apply, 'ApplicationDetailPage');
 const LoanApplicationDetailPage = L(apply, 'LoanApplicationDetailPage');
@@ -61,7 +59,6 @@ export default function App() {
     return (
       <Suspense fallback={<Spinner />}>
         <Routes>
-          <Route path="/signup" element={<SignupPage />} />
           <Route path="/activate" element={<ActivatePage />} />
           <Route path="/forgot-password" element={<ForgotPage />} />
           <Route path="/reset-password" element={<ResetPage />} />
@@ -90,7 +87,6 @@ export default function App() {
           <Route path="loans/apply" element={<LoanApplyPage />} />
           <Route path="loans/:id" element={<LoanDetailPage />} />
           <Route path="products" element={<ProductsPage />} />
-          <Route path="apply/:kind" element={<ApplyDepositPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="applications/:id" element={<ApplicationDetailPage />} />
           <Route path="loan-applications/:id" element={<LoanApplicationDetailPage />} />

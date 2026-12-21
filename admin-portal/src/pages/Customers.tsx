@@ -387,6 +387,16 @@ function DocsTab({ customer }: { customer: any }) {
   return (
     <div className="space-y-5">
       <Card title={t('cust.documents')}>
+        <div className="mb-3 flex flex-wrap gap-2 text-xs">
+          {(['PHOTO', 'ID_PROOF'] as const).map((dt) => {
+            const okDoc = customer.documents?.some((d: any) => d.doc_type === dt);
+            return (
+              <span key={dt} className={`rounded-full px-2.5 py-0.5 font-medium ${okDoc ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20'}`}>
+                {okDoc ? '✓' : '✗'} {t(`doc.${dt}`)}
+              </span>
+            );
+          })}
+        </div>
         <DataTable rows={customer.documents} cols={[
           { key: 't', header: t('c.type'), render: (r) => t(`doc.${r.doc_type}`) },
           { key: 'n', header: t('doc.file'), render: (r) => r.original_name },

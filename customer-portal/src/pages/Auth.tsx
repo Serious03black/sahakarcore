@@ -118,11 +118,11 @@ export function LoginPage() {
         <Button type="submit" className="h-11 w-full" loading={f.formState.isSubmitting}>{t('auth.signIn')}</Button>
       </form>
       <div className="mt-4 flex justify-between text-sm">
-        <Link className="text-brand-700 hover:underline" to="/signup">{t('auth.signupLink')}</Link>
+        <Link className="text-brand-700 hover:underline" to="/activate">{t('auth.activateBranchLink')}</Link>
         <Link className="text-brand-700 hover:underline" to="/forgot-password">{t('auth.forgot')}</Link>
       </div>
-      <div className="mt-2 text-center text-xs">
-        <Link className="text-slate-500 hover:underline" to="/activate">{t('auth.activateBranchLink')}</Link>
+      <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-600">
+        {t('auth.branchOnlySignup')}
       </div>
     </Shell>
   );

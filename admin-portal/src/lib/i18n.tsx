@@ -51,7 +51,7 @@ const en: Dict = {
   's.RESOLVED': 'Resolved', 's.OK': 'OK', 's.MISMATCH': 'Mismatch', 's.DONE': 'Done', 's.NOT_REQUIRED': 'Not required', 's.COLLECTED': 'Collected',
   's.REMITTED': 'Remitted', 's.PRIZED': 'Prized', 's.DEFAULTED': 'Defaulted',
   // products
-  'p.SAVINGS': 'Savings', 'p.RD': 'Recurring Deposit', 'p.FD': 'Fixed Deposit', 'p.DAILY_DEPOSIT': 'Daily Deposit', 'p.CHIT_FUND': 'Chit Fund', 'p.LOAN': 'Loan',
+  'p.SAVINGS': 'Savings', 'p.CURRENT': 'Current Account', 'p.RD': 'Recurring Deposit', 'p.FD': 'Fixed Deposit', 'p.DAILY_DEPOSIT': 'Daily Deposit', 'p.CHIT_FUND': 'Chit Fund', 'p.LOAN': 'Loan',
   // errors
   'e.INVALID_CREDENTIALS': 'Wrong username or password', 'e.ACCOUNT_LOCKED': 'Too many failed attempts. Try again later.', 'e.MFA_CODE_INVALID': 'That code is not valid',
   'e.PERMISSION_DENIED': 'You do not have permission for this action', 'e.INSUFFICIENT_BALANCE': 'Insufficient available balance', 'e.CASH_SESSION_NOT_OPEN': 'Open your cash session first',
@@ -63,6 +63,7 @@ const en: Dict = {
   'e.KYC_REQUIRED': 'Capture at least one KYC ID record first', 'e.KYC_REJECTED': 'Customer KYC was rejected',
   'e.GUARANTORS_REQUIRED': 'Required number of guarantors must be added', 'e.OPEN_CASH_SESSIONS': 'Close and verify all cash sessions before day close',
   'e.APPLICATION_NOT_CANCELLABLE': 'This application can no longer be cancelled', 'e.INVALID_DATE_OF_BIRTH': 'Invalid date of birth',
+  'app.approverMakerWarning': 'You are logged in as an approver (Manager/CEO). If you create this application yourself, another person must approve your step.',
   'e.DAY_ALREADY_CLOSED': 'This business date is already closed', 'e.LEDGER_NOT_BALANCED': 'Ledger is not balanced for this date',
 };
 
@@ -102,7 +103,7 @@ const mr: Dict = {
   's.CONDUCTED': 'पार पडले', 's.NEW': 'नवीन', 's.CONTACTED': 'संपर्क झाला', 's.FOLLOW_UP': 'पाठपुरावा', 's.CONVERTED': 'ग्राहक झाले', 's.LOST': 'गमावले',
   's.IN_PROGRESS': 'काम सुरू', 's.RESOLVED': 'निराकरण', 's.OK': 'ठीक', 's.MISMATCH': 'तफावत', 's.DONE': 'पूर्ण', 's.NOT_REQUIRED': 'आवश्यक नाही', 's.COLLECTED': 'जमा',
   's.REMITTED': 'भरणा केला', 's.PRIZED': 'बक्षीस मिळाले', 's.DEFAULTED': 'थकबाकीदार',
-  'p.SAVINGS': 'बचत', 'p.RD': 'आवर्ती ठेव', 'p.FD': 'मुदत ठेव', 'p.DAILY_DEPOSIT': 'दैनिक ठेव', 'p.CHIT_FUND': 'भिशी', 'p.LOAN': 'कर्ज',
+  'p.SAVINGS': 'बचत', 'p.CURRENT': 'चालू खाते', 'p.RD': 'आवर्ती ठेव', 'p.FD': 'मुदत ठेव', 'p.DAILY_DEPOSIT': 'दैनिक ठेव', 'p.CHIT_FUND': 'भिशी', 'p.LOAN': 'कर्ज',
   'e.INVALID_CREDENTIALS': 'वापरकर्ता नाव किंवा पासवर्ड चुकीचा आहे', 'e.ACCOUNT_LOCKED': 'खूप चुकीचे प्रयत्न. थोड्या वेळाने पुन्हा प्रयत्न करा.', 'e.MFA_CODE_INVALID': 'कोड वैध नाही',
   'e.PERMISSION_DENIED': 'या कृतीसाठी आपल्याला परवानगी नाही', 'e.INSUFFICIENT_BALANCE': 'पुरेशी उपलब्ध शिल्लक नाही', 'e.CASH_SESSION_NOT_OPEN': 'आधी रोख सत्र सुरू करा',
   'e.SELF_APPROVAL_NOT_ALLOWED': 'आपण तयार केलेली विनंती आपण मंजूर करू शकत नाही', 'e.APPROVAL_ROLE_MISMATCH': 'हा टप्पा दुसऱ्या पदाने मंजूर करायचा आहे',
@@ -113,6 +114,7 @@ const mr: Dict = {
   'e.KYC_REQUIRED': 'आधी किमान एक केवायसी ओळख नोंदवा', 'e.KYC_REJECTED': 'ग्राहकाचे केवायसी नाकारले आहे',
   'e.GUARANTORS_REQUIRED': 'आवश्यक तितके जामीनदार जोडणे गरजेचे आहे', 'e.OPEN_CASH_SESSIONS': 'दिवस बंद करण्यापूर्वी सर्व रोख सत्रे बंद व पडताळलेली असावीत',
   'e.APPLICATION_NOT_CANCELLABLE': 'हा अर्ज आता रद्द करता येत नाही', 'e.INVALID_DATE_OF_BIRTH': 'जन्मतारीख अवैध आहे',
+  'app.approverMakerWarning': 'तुम्ही व्यवस्थापक/मुख्य कार्यकारी अधिकारी म्हणून लॉग इन आहात. तुम्ही हा अर्ज तयार केल्यास तुमचा मंजुरीचा टप्पा तुम्ही स्वतः मंजूर करू शकत नाही.',
   'e.DAY_ALREADY_CLOSED': 'हा व्यवसाय दिवस आधीच बंद झाला आहे', 'e.LEDGER_NOT_BALANCED': 'या तारखेची खतावणी संतुलित नाही',
 };
 

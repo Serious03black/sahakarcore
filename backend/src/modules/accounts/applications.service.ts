@@ -16,7 +16,7 @@ import { resolveStaffFdRole } from '../referrals/referrals.service';
 
 export const applicationBody = z.object({
   customerId: z.coerce.number().int().positive(),
-  accountTypeCode: z.enum(['SAVINGS', 'RD', 'FD', 'DAILY_DEPOSIT', 'CHIT_FUND']),
+  accountTypeCode: z.enum(['SAVINGS', 'CURRENT', 'RD', 'FD', 'DAILY_DEPOSIT', 'CHIT_FUND']),
   schemeId: z.coerce.number().int().positive().optional(),
   amount: moneyString.optional(),
   tenureMonths: z.coerce.number().int().min(1).max(240).optional(),
@@ -153,9 +153,10 @@ export async function submitApplication(id: number, makerUserId: number) {
   if (!app) throw notFound('APPLICATION_NOT_FOUND');
   if (!['DRAFT', 'RETURNED_FOR_CORRECTION'].includes(app.status)) throw conflict('APPLICATION_NOT_SUBMITTABLE');
   // KYC completeness gate before anything reaches an approver.
-  if (!app.customer.kyc_records.length) throw unprocessable('KYC_REQUIRED');
+  const isOnlineDepositAccount = app.channel === 'ONLINE' && ['SAVINGS', 'CURRENT'].includes(app.account_type.category);
   if (app.customer.kyc_status === 'REJECTED') throw unprocessable('KYC_REJECTED');
-  if (app.channel === 'BRANCH') {
+  if (!isOnlineDepositAccount && !app.customer.kyc_records.length) throw unprocessable('KYC_REQUIRED');
+  if (app.channel === 'BRANCH' || isOnlineDepositAccount) {
     const required = (await getSetting('kyc.required_documents', 'PHOTO,ID_PROOF')).split(',').map((s) => s.trim()).filter(Boolean);
     const missing = required.filter((d) => !app.customer.documents.some((doc) => doc.doc_type === d));
     if (missing.length) throw unprocessable('DOCUMENTS_MISSING', `Missing documents: ${missing.join(', ')}`, { missing });

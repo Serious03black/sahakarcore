@@ -15,15 +15,21 @@ kycRouter.use(...staff);
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
 
-async function refreshKycStatus(customerId: number) {
+export async function refreshKycStatus(customerId: number) {
   const records = await prisma.customer_kyc.findMany({ where: { customer_id: customerId } });
   const verified = records.some((r) => r.status === 'VERIFIED');
   const allRejected = records.length > 0 && records.every((r) => r.status === 'REJECTED');
   const kyc_status = verified ? 'VERIFIED' : allRejected ? 'REJECTED' : 'PENDING';
   const c = await prisma.customers.findUniqueOrThrow({ where: { id: customerId } });
+  const nextStatus =
+    verified && (c.status === 'REGISTERED' || c.status === 'KYC_PENDING')
+      ? 'ACTIVE'
+      : c.status === 'REGISTERED' && records.length
+        ? 'KYC_PENDING'
+        : c.status;
   await prisma.customers.update({
     where: { id: customerId },
-    data: { kyc_status, status: c.status === 'REGISTERED' && records.length ? 'KYC_PENDING' : c.status },
+    data: { kyc_status, status: nextStatus },
   });
 }
 

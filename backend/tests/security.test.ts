@@ -36,9 +36,15 @@ describe('customer data isolation', () => {
   it('customer view of an application hides staff identities and the internal approval trail', async () => {
     const a = await fundedCustomer(t, '0');
     const scheme = await prisma.rd_schemes.findFirstOrThrow({ where: { is_active: true } });
-    const created = await as({ token: a.token }).post('/api/v1/me/applications', { accountTypeCode: 'RD', schemeId: scheme.id, amount: scheme.min_installment.toFixed(2), tenureMonths: scheme.min_tenure_months });
+    // Customer cannot open deposit accounts directly from customer portal
+    const blocked = await as({ token: a.token }).post('/api/v1/me/applications', { accountTypeCode: 'RD', schemeId: scheme.id, amount: scheme.min_installment.toFixed(2), tenureMonths: scheme.min_tenure_months });
+    expect(blocked.status).toBe(403);
+    // Branch creates & submits the application
+    const created = await as(t.csa).post('/api/v1/applications', { customerId: a.customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: scheme.min_installment.toFixed(2), tenureMonths: scheme.min_tenure_months });
     expect(created.status).toBe(201);
-    const ret = await as(t.manager).post(`/api/v1/approvals/${created.body.data.approval_request_id}/return`, { comments: 'Please bring address proof' });
+    const sub = await as(t.csa).post(`/api/v1/applications/${created.body.data.id}/submit`);
+    expect(sub.status).toBe(200);
+    const ret = await as(t.manager).post(`/api/v1/approvals/${sub.body.data.approval_request_id}/return`, { comments: 'Please bring address proof' });
     expect(ret.status).toBe(200);
     const d = await as({ token: a.token }).get(`/api/v1/me/applications/${created.body.data.id}`);
     expect(d.status).toBe(200);

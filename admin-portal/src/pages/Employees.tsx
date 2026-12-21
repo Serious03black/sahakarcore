@@ -13,7 +13,7 @@ import { Button, Card, ErrorBox, Field, Input, KV, Modal, Notice, PageHeader, Se
 import { DataTable, FilterBar, SearchBox } from '@/components/DataTable';
 import { BackLink, CommentModal } from '@/components/domain';
 
-const STAFF_ROLES = ['SUPER_ADMIN', 'MANAGER', 'CUSTOMER_SERVICE_ASSOCIATE', 'CASHIER', 'FD_RD_OPERATOR', 'SALES_EXECUTIVE', 'TELECALLER'];
+const STAFF_ROLES = ['SUPER_ADMIN', 'MANAGER', 'ACCOUNTANT', 'CUSTOMER_SERVICE_ASSOCIATE', 'CASHIER', 'FD_RD_OPERATOR', 'SALES_EXECUTIVE', 'TELECALLER'];
 
 export function EmployeesPage() {
   const { t } = useI18n();
