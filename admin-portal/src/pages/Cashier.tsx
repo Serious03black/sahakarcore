@@ -150,7 +150,7 @@ function CashForm({ mode }: { mode: 'deposit' | 'withdraw' }) {
           {result.status === 'POSTED' && <button className="ml-2 underline" onClick={() => setReceipt(result.id)}>{t('c.receipt')}</button>}
         </Notice>
       )}
-      <AccountLookup account={account} onFound={setAccount} />
+      <AccountLookup account={account} onFound={setAccount} label={t('cash.lookupLabel')} placeholder={t('cash.lookupHint')} />
       {account && !allowed && <Notice kind="warn">{mode === 'deposit' ? t('cash.depositNotAllowed') : t('cash.withdrawNotAllowed')}</Notice>}
       {account && account.status !== 'ACTIVE' && <Notice kind="warn">{t('cash.accountNotActive')}</Notice>}
       <div className="grid gap-3 sm:grid-cols-2">

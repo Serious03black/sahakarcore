@@ -8,7 +8,8 @@ import { ah, idParam, ok, orderBy, paged, pageArgs, paginationQuery, moneyString
 import { conflict, forbidden, notFound } from '../../shared/errors';
 import { ensureReferralCode, linkReferrer } from '../referrals/referrals.service';
 import { dateOnly, ageOn, businessDate } from '../../shared/dates';
-import { nextValue } from '../../shared/sequences';
+import { nextValue, yearlyNumber } from '../../shared/sequences';
+import { recordAppStatus } from '../accounts/application.status';
 import { auditReq } from '../audit/audit.service';
 import { addKyc, kycInput } from '../kyc/kyc.service';
 
@@ -49,6 +50,8 @@ const createBody = z.object({
   nominee: nomineeSchema.optional(),
   // Code of the existing customer who referred this one (optional).
   referralCode: referralCodeSchema.optional().or(z.literal('').transform(() => undefined)),
+  // Optional deposit account type to open as a DRAFT application during registration.
+  accountTypeCode: z.enum(['SAVINGS', 'CURRENT']).optional().or(z.literal('').transform(() => undefined)),
 });
 
 export const customerInclude = {
@@ -95,8 +98,9 @@ customersRouter.post(
     const dob = dateOnly(b.dateOfBirth);
     if (dob > businessDate() || ageOn(dob, businessDate()) > 120) throw conflict('INVALID_DATE_OF_BIRTH');
     if (b.referralCode && !req.auth!.permissions.has('referrals.manage')) throw forbidden('PERMISSION_DENIED', 'referrals.manage');
+    if (b.accountTypeCode && !req.auth!.permissions.has('applications.create')) throw forbidden('PERMISSION_DENIED', 'applications.create');
     const branchId = b.branchId ?? req.auth!.branchId!;
-    const created = await prisma.$transaction(async (tx) => {
+    const { created, draftApplication } = await prisma.$transaction(async (tx) => {
       const c = await tx.customers.create({
         data: {
           customer_no: `C${String(await nextValue(tx, 'CUSTOMER')).padStart(7, '0')}`,
@@ -119,12 +123,38 @@ customersRouter.post(
       if (b.kyc?.length) await tx.customers.update({ where: { id: c.id }, data: { status: 'KYC_PENDING' } });
       if (b.referralCode) await linkReferrer(tx, c.id, b.referralCode);
       await ensureReferralCode(c.id, tx);
-      return tx.customers.findUniqueOrThrow({ where: { id: c.id }, include: customerInclude });
+      let draftApp = null;
+      if (b.accountTypeCode) {
+        const accountType = await tx.account_types.findUnique({ where: { code: b.accountTypeCode } });
+        if (!accountType || !accountType.is_active) throw notFound('ACCOUNT_TYPE_NOT_FOUND');
+        const app = await tx.account_applications.create({
+          data: {
+            application_no: await yearlyNumber(tx, 'APP'),
+            customer_id: c.id,
+            account_type_id: accountType.id,
+            channel: 'BRANCH',
+            funding_source: 'NONE',
+            status: 'DRAFT',
+            created_by: req.auth!.userId,
+          },
+          include: { account_type: { select: { code: true, name_en: true, name_mr: true } } },
+        });
+        await recordAppStatus(tx, 'ACCOUNT', app.id, null, 'DRAFT', req.auth!.userId);
+        draftApp = app;
+      }
+      return {
+        created: await tx.customers.findUniqueOrThrow({ where: { id: c.id }, include: customerInclude }),
+        draftApplication: draftApp,
+      };
     });
-    await auditReq(req, 'CUSTOMER_REGISTERED', 'CUSTOMER', created.id, { customerNo: created.customer_no, referred: !!b.referralCode });
+    await auditReq(req, 'CUSTOMER_REGISTERED', 'CUSTOMER', created.id, {
+      customerNo: created.customer_no,
+      referred: !!b.referralCode,
+      accountTypeCode: b.accountTypeCode ?? null,
+    });
     // Family members sharing this mobile number (informational; mobile is not unique).
     const sameMobile = await prisma.customers.findMany({ where: { mobile: b.mobile, id: { not: created.id } }, select: { id: true, customer_no: true, full_name: true } });
-    ok(res, { ...created, sameMobileCustomers: sameMobile }, 201);
+    ok(res, { ...created, draftApplication, sameMobileCustomers: sameMobile }, 201);
   }),
 );
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Copy, Eye, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -160,7 +160,22 @@ export function ApplicationNewPage() {
                   </Select>
                 </Field>
               )}
-              {needsAmount && <MoneyField label={amountLabel} value={v.amount} onChange={(x) => s('amount', x)} />}
+              {needsAmount && (
+                <MoneyField
+                  label={amountLabel}
+                  value={v.amount}
+                  onChange={(x) => s('amount', x)}
+                  hint={
+                    isFd && scheme
+                      ? `Min ${inr(scheme.min_amount)}`
+                      : isRd && scheme
+                        ? `Min ${inr(scheme.min_installment)}`
+                        : isDd && scheme
+                          ? `Min ${inr(scheme.min_daily_amount)}`
+                          : undefined
+                  }
+                />
+              )}
               {(isFd || isRd) && (
                 <Field label={`${t('c.tenure')} (${t('c.months')})`} required hint={scheme ? `${scheme.min_tenure_months}–${scheme.max_tenure_months}` : undefined}>
                   <Input type="number" value={v.tenureMonths} onChange={(e) => s('tenureMonths', e.target.value)} min={1} />
@@ -275,7 +290,23 @@ export function ApplicationDetailPage() {
   const { t, tn } = useI18n();
   const { can, me } = useAuth();
   const [cancel, setCancel] = useState(false);
+  const [creds, setCreds] = useState<{ accountNo: string; username: string; tempPassword: string | null; mustChangePassword: boolean } | null>(null);
+  const [credsBusy, setCredsBusy] = useState(false);
+  const [credsErr, setCredsErr] = useState<unknown>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const a = useGet<any>(`/applications/${id}`);
+  const loadCreds = async () => {
+    setCredsErr(null);
+    setCredsBusy(true);
+    try {
+      setCreds(await api.get(`/applications/${id}/portal-credentials`));
+    } catch (e) { setCredsErr(e); } finally { setCredsBusy(false); }
+  };
+  const copyText = (key: string, val: string) => {
+    navigator.clipboard?.writeText(val).catch(() => undefined);
+    setCopied(key);
+    setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
+  };
   const submit = useAction(() => api.post(`/applications/${id}/submit`), { success: t('app.submitted') });
   const cancelM = useAction(() => api.post(`/applications/${id}/cancel`), { success: t('c.saved'), onDone: () => setCancel(false), silentError: true });
   const fulfil = useAction(() => api.post(`/applications/${id}/fulfil`), { success: t('c.saved') });
@@ -305,6 +336,53 @@ export function ApplicationDetailPage() {
       {x.fulfilment_error && <div className="mb-4"><Notice kind="warn">{t('app.fulfilError')}: {x.fulfilment_error}</Notice></div>}
       {x.rejection_reason && <div className="mb-4"><Notice kind="warn">{t('c.reason')}: {x.rejection_reason}</Notice></div>}
       {submit.error ? <div className="mb-4"><ErrorBox error={submit.error} /></div> : null}
+      {x.account && (
+        <div className="mb-5">
+          <Card title={t('app.credentialsTitle')}>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs text-slate-500">{t('app.accountNo')}</div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold">{x.account.account_no}</span>
+                  <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => copyText('acc', x.account.account_no)}>
+                    <Copy className="inline h-3.5 w-3.5" /> {copied === 'acc' ? t('c.copied') : t('emp.copy')}
+                  </button>
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs text-slate-500">{t('app.portalUsername')}</div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold">{x.portalUsername ?? x.customer.customer_no}</span>
+                  <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => copyText('user', x.portalUsername ?? x.customer.customer_no)}>
+                    <Copy className="inline h-3.5 w-3.5" /> {copied === 'user' ? t('c.copied') : t('emp.copy')}
+                  </button>
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs text-slate-500">{t('app.tempPassword')}</div>
+                {creds?.tempPassword ? (
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-semibold">{creds.tempPassword}</span>
+                    <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => copyText('pw', creds.tempPassword!)}>
+                      <Copy className="inline h-3.5 w-3.5" /> {copied === 'pw' ? t('c.copied') : t('emp.copy')}
+                    </button>
+                  </div>
+                ) : x.hasPortalTempPassword ? (
+                  <div className="mt-1">
+                    <Button size="sm" variant="secondary" loading={credsBusy} onClick={loadCreds}>
+                      <Eye className="h-3.5 w-3.5" /> {t('app.showTempPassword')}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="mt-1 text-sm text-slate-500">{t('app.passwordAlreadyChanged')}</div>
+                )}
+              </div>
+            </div>
+            {credsErr ? <div className="mt-3"><ErrorBox error={credsErr} /></div> : null}
+            {x.hasPortalTempPassword && <p className="mt-2 text-xs text-slate-500">{t('app.tempPasswordHint')}</p>}
+          </Card>
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title={t('c.details')} actions={editable && can('applications.create') && x.requested_amount && <Button size="sm" variant="secondary" onClick={() => setEditAmt(x.requested_amount)}>{t('c.edit')}</Button>}>

@@ -67,6 +67,7 @@ const custSchema = z.object({
   occupation: z.string().max(80),
   annualIncome: z.string().refine((v) => v === '' || MONEY_RE.test(v)),
   branchId: z.string(),
+  accountTypeCode: z.enum(['SAVINGS', 'CURRENT']),
   referralCode: z.string().trim().regex(/^([A-Za-z0-9]{6,12})?$/),
   address: z.object({
     addressType: z.enum(['PERMANENT', 'CURRENT', 'OFFICE']),
@@ -98,7 +99,7 @@ export function CustomerNewPage() {
   const { register, handleSubmit, control, watch, formState: { errors, isSubmitting } } = useForm<CustForm>({
     resolver: zodResolver(custSchema),
     defaultValues: {
-      fullName: '', dateOfBirth: '', gender: 'MALE', mobile: '', email: '', occupation: '', annualIncome: '', branchId: '', referralCode: '',
+      fullName: '', dateOfBirth: '', gender: 'MALE', mobile: '', email: '', occupation: '', annualIncome: '', branchId: '', accountTypeCode: 'SAVINGS', referralCode: '',
       address: { addressType: 'PERMANENT', line1: '', line2: '', city: '', district: '', state: 'Maharashtra', pincode: '' },
       kyc: [{ idType: 'AADHAAR', idNumber: '' }],
       addNominee: false,
@@ -113,6 +114,7 @@ export function CustomerNewPage() {
       const body = {
         fullName: v.fullName, dateOfBirth: v.dateOfBirth, gender: v.gender, mobile: v.mobile, email: opt(v.email), occupation: opt(v.occupation),
         annualIncome: opt(v.annualIncome), branchId: v.branchId ? Number(v.branchId) : undefined,
+        accountTypeCode: v.accountTypeCode,
         referralCode: opt(v.referralCode)?.toUpperCase(),
         address: { ...v.address, line2: opt(v.address.line2), district: opt(v.address.district) },
         kyc: v.kyc.filter((k) => k.idNumber.trim()),
@@ -127,6 +129,26 @@ export function CustomerNewPage() {
       <BackLink to="/customers" />
       <PageHeader title={t('cust.new')} subtitle={t('cust.newHelp')} />
       <form onSubmit={submit} className="space-y-5" noValidate>
+        <Card title={t('cust.accountType')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              { value: 'SAVINGS', label: t('p.SAVINGS') },
+              { value: 'CURRENT', label: t('p.CURRENT') },
+            ] as const).map((optItem) => {
+              const selected = watch('accountTypeCode') === optItem.value;
+              return (
+                <label
+                  key={optItem.value}
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition ${selected ? 'border-brand-600 bg-brand-50/50 font-medium text-brand-900' : 'border-slate-200 hover:border-slate-300'}`}
+                >
+                  <input type="radio" value={optItem.value} {...register('accountTypeCode')} className="accent-brand-600" />
+                  <span>{optItem.label}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">{t('cust.accountTypeHint')}</p>
+        </Card>
         <Card title={t('cust.personal')}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label={t('c.name')} required error={e(errors.fullName)}><Input {...register('fullName')} /></Field>

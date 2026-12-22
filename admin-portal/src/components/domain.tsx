@@ -34,18 +34,35 @@ export interface AccountView {
   ledgerBalance: string; holdAmount: string; availableBalance: string;
 }
 
-/** Look up an account by its number (as a teller would), then show who it belongs to. */
-export function AccountLookup({ onFound, account, label }: { onFound: (a: AccountView | null) => void; account: AccountView | null; label?: string }) {
+/** Look up an account by account number, Customer ID (CSID / customer_no), or customer name. */
+export function AccountLookup({ onFound, account, label, placeholder }: { onFound: (a: AccountView | null) => void; account: AccountView | null; label?: string; placeholder?: string }) {
   const { t, tn } = useI18n();
   const [no, setNo] = useState(account?.account_no ?? '');
+  const [matches, setMatches] = useState<AccountView[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
+  useEffect(() => {
+    if (!account) setMatches([]);
+    else setNo(account.account_no);
+  }, [account]);
   const go = async () => {
-    if (!no.trim()) return;
+    const q = no.trim();
+    if (!q) return;
     setBusy(true);
     setErr(null);
+    setMatches([]);
     try {
-      onFound(await api.get<AccountView>(`/accounts/lookup/${encodeURIComponent(no.trim())}`));
+      const list = await api.get<AccountView[]>('/accounts', { search: q, pageSize: 10 });
+      const rows = Array.isArray(list) ? list : [];
+      if (rows.length === 1) {
+        onFound(rows[0]);
+      } else if (rows.length > 1) {
+        onFound(null);
+        setMatches(rows);
+      } else {
+        onFound(null);
+        setErr({ error: { code: 'ACCOUNT_NOT_FOUND' } });
+      }
     } catch (e) {
       setErr(e);
       onFound(null);
@@ -57,11 +74,37 @@ export function AccountLookup({ onFound, account, label }: { onFound: (a: Accoun
     <div className="space-y-2">
       <Field label={label ?? t('c.accountNo')} required>
         <div className="flex gap-2">
-          <Input value={no} onChange={(e) => setNo(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())} placeholder="0011000000000" inputMode="numeric" />
+          <Input
+            value={no}
+            onChange={(e) => setNo(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())}
+            placeholder={placeholder ?? 'e.g. C0000006 or 0011000000001'}
+          />
           <Button type="button" variant="secondary" onClick={go} loading={busy}><Search className="h-4 w-4" />{t('c.lookup')}</Button>
         </div>
       </Field>
       {err ? <ErrorBox error={err} /> : null}
+      {matches.length > 1 && (
+        <div className="divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white">
+          {matches.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => { onFound(m); setMatches([]); }}
+              className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm hover:bg-brand-50"
+            >
+              <div>
+                <div className="font-medium">{m.customer.full_name} <span className="text-xs text-slate-500">({m.customer.customer_no})</span></div>
+                <div className="font-mono text-xs text-slate-600">{m.account_no} · {tn(m.account_type)}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold tabular-nums text-emerald-700">{inr(m.availableBalance)}</span>
+                <StatusBadge status={m.status} />
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
       {account && (
         <div className="rounded-md border border-brand-200 bg-brand-50/60 p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
