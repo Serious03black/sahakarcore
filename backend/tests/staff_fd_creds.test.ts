@@ -102,13 +102,13 @@ describe('staff yearly FD sourcing commissions (0.30%, 0.30%, 1.50%, 0.20%)', ()
     expect(listedIds.has(t.fdrd.employeeId)).toBe(false);
 
     // Explicitly passing an ineligible CSA employee must be rejected
-    const dummyCust = await fundedCustomer(t, '10000.00');
+    const dummyCust = await fundedCustomer(t, '105000.00');
     const fdScheme = await prisma.fd_schemes.findFirstOrThrow({ where: { is_active: true, min_tenure_months: { lte: 12 } } });
     const badAttr = await as(t.csa).post('/api/v1/applications', {
       customerId: dummyCust.customer.id,
       accountTypeCode: 'FD',
       schemeId: fdScheme.id,
-      amount: '10000.00',
+      amount: '100000.00',
       tenureMonths: 12,
       fundingSource: 'SAVINGS_TRANSFER',
       fundingAccountId: dummyCust.savingsId,

@@ -141,14 +141,14 @@ describe('referral commission', () => {
 describe('FD referral commission', () => {
   it('pays 0.5% yearly when referrer has an active FD and 0.3% yearly when referrer has no FD, hiding referrer from referred customer', async () => {
     // 1. Existing FD holder referrer (should earn 0.50% p.a. = Rs 500.00/yr on Rs 1,00,000 FD)
-    const fdReferrer = await fundedCustomer(t, '50000.00');
+    const fdReferrer = await fundedCustomer(t, '110000.00');
     const fdScheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-REGULAR' } });
     expect(fdScheme.interest_rate.toFixed(4)).toBe('6.5000');
     await openAccount(t, {
       customerId: fdReferrer.customer.id,
       accountTypeCode: 'FD',
       schemeId: fdScheme.id,
-      amount: '25000.00',
+      amount: '100000.00',
       tenureMonths: 24,
       fundingSource: 'SAVINGS_TRANSFER',
       fundingAccountId: fdReferrer.savingsId,
@@ -186,7 +186,7 @@ describe('FD referral commission', () => {
     expect(rcY1.base_amount.toFixed(2)).toBe('100000.00');
     expect(rcY1.rate_percent.toFixed(4)).toBe('0.5000');
     expect(rcY1.amount.toFixed(2)).toBe('500.00');
-    expect((await balance(fdReferrer.savingsId)).ledger).toBe('25500.00');
+    expect((await balance(fdReferrer.savingsId)).ledger).toBe('10500.00');
 
     // Re-running does not double pay Year 1; advancing asOfDate by 12 months pays Year 2
     const rerun = await as(t.manager).post('/api/v1/referrals/run', { type: 'FD' });
@@ -197,7 +197,7 @@ describe('FD referral commission', () => {
     expect(runY2.body.data.fd.created).toBe(1);
     const rcY2 = await prisma.referral_commissions.findFirstOrThrow({ where: { fd_account_id: fdB.id, fd_year: 2 } });
     expect(rcY2.amount.toFixed(2)).toBe('500.00');
-    expect((await balance(fdReferrer.savingsId)).ledger).toBe('26000.00');
+    expect((await balance(fdReferrer.savingsId)).ledger).toBe('11000.00');
 
     // Referrer sees FD earnings; referred customer B sees NOTHING about referrer A
     const refSummaryA = (await as({ token: fdReferrer.token }).get('/api/v1/me/referrals')).body.data;
@@ -243,12 +243,12 @@ describe('FD referral commission', () => {
     const rcOnly = await prisma.referral_commissions.findFirstOrThrow({ where: { fd_account_id: fdC.id, fd_year: 1 } });
     expect(rcOnly.rate_percent.toFixed(4)).toBe('0.3000');
     expect(rcOnly.amount.toFixed(2)).toBe('300.00');
-    // Referral-only user has no savings account yet -> stays PENDING_ACCOUNT until they open one
-    expect(rcOnly.status).toBe('PENDING_ACCOUNT');
+    // Referral-only customer (no FD) has an active savings account -> credited directly at 0.30%
+    expect(rcOnly.status).toBe('CREDITED');
 
     const onlySummary1 = (await as({ token: onlyRefTok }).get('/api/v1/me/referrals')).body.data;
     expect(onlySummary1.totals.earned).toBe('300.00');
-    expect(onlySummary1.totals.pending).toBe('300.00');
+    expect(onlySummary1.totals.credited).toBe('300.00');
     expect(await ledgerIsBalanced()).toBe(true);
   });
 });

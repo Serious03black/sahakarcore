@@ -284,6 +284,17 @@ export async function changePassword(userId: number, sessionId: number, current:
     });
     if (user.user_type === 'EMPLOYEE') {
       await tx.employees.updateMany({ where: { user_id: userId }, data: { staff_password_enc: encryptString(next) } });
+    } else if (user.user_type === 'CUSTOMER') {
+      const cust = await tx.customers.findUnique({ where: { user_id: userId }, select: { id: true } });
+      if (cust) {
+        const apps = await tx.account_applications.findMany({ where: { customer_id: cust.id }, select: { id: true, product_params: true } });
+        for (const a of apps) {
+          if (!a.product_params || !a.product_params.includes('portalTempPasswordEnc')) continue;
+          const p = JSON.parse(a.product_params) as Record<string, unknown>;
+          delete p.portalTempPasswordEnc;
+          await tx.account_applications.update({ where: { id: a.id }, data: { product_params: JSON.stringify(p) } });
+        }
+      }
     }
   });
   await revokeAllSessions(userId, 'PASSWORD_CHANGED', sessionId);
@@ -307,25 +318,41 @@ const CODE_EVENT: Record<CustomerCodePurpose, string> = {
   LOGIN_OTP: 'LOGIN_OTP_CODE',
 };
 
-/** Ensures a customer has a linked portal user (initially PENDING_ACTIVATION). */
-export async function ensureCustomerPortalUser(tx: Tx, customerId: number) {
+/** Ensures a customer has an active portal user with a one-time temporary password (must change on first login). */
+export async function ensureCustomerPortalUser(tx: Tx, customerId: number): Promise<{ userId: number; created: boolean; tempPassword: string | null }> {
   const c = await tx.customers.findUniqueOrThrow({ where: { id: customerId } });
-  if (c.user_id) return { userId: c.user_id, created: false };
+  if (c.user_id) {
+    const existing = await tx.users.findUnique({ where: { id: c.user_id } });
+    if (existing && existing.status === 'PENDING_ACTIVATION') {
+      const tempPassword = generateTempPassword();
+      await tx.users.update({
+        where: { id: existing.id },
+        data: {
+          password_hash: await hashPassword(tempPassword),
+          status: 'ACTIVE',
+          must_change_password: true,
+        },
+      });
+      return { userId: existing.id, created: true, tempPassword };
+    }
+    return { userId: c.user_id, created: false, tempPassword: null };
+  }
   const role = await tx.roles.findUniqueOrThrow({ where: { code: 'CUSTOMER' } });
+  const tempPassword = generateTempPassword();
   const user = await tx.users.create({
     data: {
       username: c.customer_no,
       email: c.email,
       mobile: c.mobile,
-      // unusable random password until the customer activates with the one-time code
-      password_hash: await hashPassword(randomToken(24)),
+      password_hash: await hashPassword(tempPassword),
       user_type: 'CUSTOMER',
-      status: 'PENDING_ACTIVATION',
+      status: 'ACTIVE',
+      must_change_password: true,
       user_roles: { create: { role_id: role.id } },
     },
   });
   await tx.customers.update({ where: { id: customerId }, data: { user_id: user.id } });
-  return { userId: user.id, created: true };
+  return { userId: user.id, created: true, tempPassword };
 }
 
 /** Issues a one-time code and sends it to the customer's registered contacts. Returns the code only for tests/internal callers. */

@@ -47,47 +47,47 @@ describe('deposit calculators (pure)', () => {
 
 describe('Fixed deposit lifecycle', () => {
   it('opens funded from savings, then premature closure pays the reduced-rate quote back to savings', async () => {
-    const { customer, savingsId } = await fundedCustomer(t, '60000.00');
+    const { customer, savingsId } = await fundedCustomer(t, '110000.00');
     const scheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-STD' } });
-    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '50000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
-    expect((await balance(fdId)).ledger).toBe('50000.00');
+    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '100000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
+    expect((await balance(fdId)).ledger).toBe('100000.00');
     expect((await balance(savingsId)).ledger).toBe('10000.00');
     const fd = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdId } });
     expect(fd.status).toBe('ACTIVE');
-    expect(fd.maturity_amount?.toFixed(2)).toBe(fdMaturity(D(50000), fd.interest_rate, 12, fd.compounding).maturityAmount.toFixed(2));
+    expect(fd.maturity_amount?.toFixed(2)).toBe(fdMaturity(D(100000), fd.interest_rate, 12, fd.compounding).maturityAmount.toFixed(2));
 
     // closed today = inside the lock-in → principal only
     const close = await as(t.fdrd).post(`/api/v1/fd/${fdId}/close`, { mode: 'SAVINGS_TRANSFER', payoutAccountId: savingsId, idempotencyKey: idem() });
     expect(close.status, JSON.stringify(close.body)).toBeLessThan(300);
     expect((await balance(fdId)).ledger).toBe('0.00');
-    expect((await balance(savingsId)).ledger).toBe('60000.00');
+    expect((await balance(savingsId)).ledger).toBe('110000.00');
     expect((await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdId } })).status).toBe('PREMATURE_CLOSED');
     expect(await ledgerIsBalanced()).toBe(true);
   });
 
   it('senior citizens get the configured bonus rate', async () => {
-    const { customer, savingsId } = await fundedCustomer(t, '20000.00', { dob: '1950-05-05' });
+    const { customer, savingsId } = await fundedCustomer(t, '110000.00', { dob: '1950-05-05' });
     const scheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-STD' } });
-    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '10000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
+    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '100000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
     const fd = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdId } });
     expect(fd.interest_rate.toFixed(4)).toBe(D(scheme.interest_rate).plus(scheme.senior_citizen_bonus).toFixed(4));
   });
 
-  it('rejects an amount or tenure outside the scheme', async () => {
-    const { customer, savingsId } = await fundedCustomer(t, '1000.00');
+  it('rejects an amount or tenure outside the scheme (FD min 100000)', async () => {
+    const { customer, savingsId } = await fundedCustomer(t, '105000.00');
     const scheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-STD' } });
-    const r = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '500.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId });
+    const r = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '99999.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId });
     expect(r.status).toBe(422);
-    const r2 = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '5000.00', tenureMonths: 600, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId });
+    const r2 = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '100000.00', tenureMonths: 600, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId });
     expect(r2.status).toBe(422);
   });
 
   it('processes FD maturity and credits principal + full interest to payout savings account', async () => {
-    const { customer, savingsId } = await fundedCustomer(t, '20000.00');
+    const { customer, savingsId } = await fundedCustomer(t, '110000.00');
     const scheme = await prisma.fd_schemes.findFirstOrThrow({ where: { code: 'FD-REGULAR' } });
-    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '10000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
+    const fdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'FD', schemeId: scheme.id, amount: '100000.00', tenureMonths: 12, fundingSource: 'SAVINGS_TRANSFER', fundingAccountId: savingsId, params: { payoutAccountId: savingsId } });
     const fd = await prisma.fd_accounts.findUniqueOrThrow({ where: { account_id: fdId } });
-    const expectedMaturity = fdMaturity(D('10000.00'), fd.interest_rate, 12, fd.compounding).maturityAmount;
+    const expectedMaturity = fdMaturity(D('100000.00'), fd.interest_rate, 12, fd.compounding).maturityAmount;
 
     // Backdate start & maturity_date to today so processFdMaturities picks it up
     const today = new Date(`${todayStr()}T00:00:00.000Z`);
@@ -108,22 +108,24 @@ describe('Fixed deposit lifecycle', () => {
 
 describe('Recurring deposit', () => {
   it('generates the installment schedule and accepts payment from savings', async () => {
-    const { customer, savingsId } = await fundedCustomer(t, '10000.00');
+    const { customer, savingsId } = await fundedCustomer(t, '30000.00');
     const scheme = await prisma.rd_schemes.findFirstOrThrow({ where: { code: 'RD-STD' } });
-    const rdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: '1000.00', tenureMonths: 12 });
+    const rdId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: '10000.00', tenureMonths: 12 });
     const rd = await prisma.rd_accounts.findUniqueOrThrow({ where: { account_id: rdId }, include: { installments: true } });
     expect(rd.installments.length).toBe(12);
     const pay = await as(t.fdrd).post(`/api/v1/rd/${rdId}/pay`, { count: 2, mode: 'SAVINGS_TRANSFER', savingsAccountId: savingsId, idempotencyKey: idem() });
     expect(pay.status, JSON.stringify(pay.body)).toBe(201);
-    expect((await balance(rdId)).ledger).toBe('2000.00');
-    expect((await balance(savingsId)).ledger).toBe('8000.00');
+    expect((await balance(rdId)).ledger).toBe('20000.00');
+    expect((await balance(savingsId)).ledger).toBe('10000.00');
     expect(await prisma.rd_installments.count({ where: { rd_account_id: rd.id, status: 'PAID' } })).toBe(2);
   });
 
-  it('rejects an installment that is not a multiple of the scheme step', async () => {
+  it('rejects an installment below minimum or not a multiple of the scheme step (RD min 10000)', async () => {
     const { customer } = await fundedCustomer(t, '0');
     const scheme = await prisma.rd_schemes.findFirstOrThrow({ where: { code: 'RD-STD' } });
-    const r = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: '1005.00', tenureMonths: 12 });
+    const rLow = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: '9999.00', tenureMonths: 12 });
+    expect(rLow.status).toBe(422);
+    const r = await as(t.csa).post('/api/v1/applications', { customerId: customer.id, accountTypeCode: 'RD', schemeId: scheme.id, amount: '10005.00', tenureMonths: 12 });
     expect(r.status).toBe(422);
   });
 });

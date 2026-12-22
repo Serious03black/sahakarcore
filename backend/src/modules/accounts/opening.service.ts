@@ -8,7 +8,8 @@ import { getNumberSetting, getSetting } from '../../shared/settings';
 import { fdMaturity, rdMaturity } from '../../services/calculators';
 import { lockBalances, available } from '../ledger/ledger.service';
 import { createAndPost, hashRequest } from '../transactions/txn.service';
-import { ensureCustomerPortalUser, issueCustomerCode } from '../auth/auth.service';
+import { encryptString } from '../../shared/crypto';
+import { ensureCustomerPortalUser } from '../auth/auth.service';
 import { notifyUser } from '../notifications/notification.service';
 import { registerHandler, type ActionCtx } from '../approvals/approval.engine';
 import { recordAppStatus } from './application.status';
@@ -76,7 +77,6 @@ export async function validateProduct(
  * half-created and the request can simply be retried.
  */
 export async function fulfilAccountApplication(applicationId: number, ctx: ActionCtx) {
-  let portalUserCreated: number | null = null;
   const result = await withTransaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM account_applications WHERE id = ${applicationId} FOR UPDATE`;
     const app = await tx.account_applications.findUnique({ where: { id: applicationId }, include: { account_type: true, customer: true, nominees: true } });
@@ -183,15 +183,26 @@ export async function fulfilAccountApplication(applicationId: number, ctx: Actio
     }
 
     const portal = await ensureCustomerPortalUser(tx, app.customer_id);
-    if (portal.created) portalUserCreated = portal.userId;
+    const updatedParams: Record<string, unknown> = { ...(app.product_params ? JSON.parse(app.product_params) : {}) };
+    if (portal.tempPassword) {
+      updatedParams.portalTempPasswordEnc = encryptString(portal.tempPassword);
+    }
     await tx.customers.update({ where: { id: app.customer_id }, data: { status: 'ACTIVE' } });
-    await tx.account_applications.update({ where: { id: app.id }, data: { account_id: account.id, status: 'ACCOUNT_CREATED', fulfilment_status: 'DONE', fulfilment_error: null } });
+    await tx.account_applications.update({
+      where: { id: app.id },
+      data: {
+        account_id: account.id,
+        status: 'ACCOUNT_CREATED',
+        fulfilment_status: 'DONE',
+        fulfilment_error: null,
+        product_params: JSON.stringify(updatedParams),
+      },
+    });
     await recordAppStatus(tx, 'ACCOUNT', app.id, 'CEO_APPROVED', 'ACCOUNT_CREATED', ctx.actorUserId, `Account ${account.account_no}`);
     return account;
   });
 
-  // Post-commit side effects: activation code for new portal users + notification.
-  if (portalUserCreated) await issueCustomerCode(portalUserCreated, 'ACTIVATION');
+  // Post-commit notification.
   const c = await prisma.customers.findUniqueOrThrow({ where: { id: result.customer_id }, include: { accounts: { where: { id: result.id }, include: { account_type: true } } } });
   await notifyUser(c.user_id, 'ACCOUNT_ACTIVATED', { accountNo: result.account_no, product: c.accounts[0]?.account_type.name_en });
   return result;
@@ -243,9 +254,9 @@ registerHandler({
   entityType: 'ACCOUNT_APPLICATION',
   async onStatus(tx, id, status, ctx) {
     const app = await tx.account_applications.findUniqueOrThrow({ where: { id }, include: { account_type: true, customer: true } });
-    // When Manager approves an online Savings/Current application whose customer uploaded KYC docs,
+    // When Manager approves a Savings/Current application whose customer uploaded KYC docs,
     // verify any PENDING KYC records and flip customer KYC status to VERIFIED so CEO approval can open the account.
-    if (status === 'MANAGER_APPROVED' && app.channel === 'ONLINE' && ['SAVINGS', 'CURRENT'].includes(app.account_type.category)) {
+    if (status === 'MANAGER_APPROVED' && ['SAVINGS', 'CURRENT'].includes(app.account_type.category)) {
       await tx.customer_kyc.updateMany({
         where: { customer_id: app.customer_id, status: 'PENDING' },
         data: { status: 'VERIFIED', verified_by: ctx.actorUserId, verified_at: new Date(), remarks: ctx.comments?.slice(0, 255) || 'Verified during application review' },

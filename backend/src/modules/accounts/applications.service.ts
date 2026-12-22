@@ -206,9 +206,21 @@ export const applicationInclude = {
 export async function applicationDetail(id: number) {
   const app = await prisma.account_applications.findUnique({ where: { id }, include: applicationInclude });
   if (!app) throw notFound('APPLICATION_NOT_FOUND');
-  const [history, approvals] = await Promise.all([
+  const [history, approvals, portalUser] = await Promise.all([
     prisma.application_status_history.findMany({ where: { application_type: 'ACCOUNT', application_id: id }, orderBy: { id: 'asc' } }),
     timelineFor('ACCOUNT_APPLICATION', id),
+    app.customer.user_id ? prisma.users.findUnique({ where: { id: app.customer.user_id }, select: { username: true, must_change_password: true } }) : null,
   ]);
-  return { ...app, product_params: app.product_params ? JSON.parse(app.product_params) : {}, history, approvals };
+  const rawParams = (app.product_params ? JSON.parse(app.product_params) : {}) as Record<string, unknown>;
+  const hasPortalTempPassword = Boolean(rawParams.portalTempPasswordEnc);
+  delete rawParams.portalTempPasswordEnc;
+  return {
+    ...app,
+    product_params: rawParams,
+    hasPortalTempPassword,
+    portalUsername: portalUser?.username ?? app.customer.customer_no,
+    portalMustChangePassword: portalUser?.must_change_password ?? false,
+    history,
+    approvals,
+  };
 }

@@ -71,4 +71,97 @@ describe('branch-only account opening through Accountant -> Manager -> CEO', () 
     expect(acc.account_type.code).toBe('CURRENT');
     expect(acc.status).toBe('ACTIVE');
   });
+
+  it('creates a linked DRAFT SAVINGS or CURRENT application when accountTypeCode is selected at registration', async () => {
+    for (const code of ['SAVINGS', 'CURRENT'] as const) {
+      const cRes = await as(accountant).post('/api/v1/customers', {
+        fullName: `Reg ${code} ${uniq('')}`,
+        dateOfBirth: '1994-03-15',
+        gender: 'FEMALE',
+        mobile: `9${String(Math.floor(100000000 + Math.random() * 899999999))}`,
+        address: { line1: '45 Station Road', city: 'Pune', pincode: '411001' },
+        kyc: [{ idType: 'PAN', idNumber: randomPan() }],
+        accountTypeCode: code,
+      });
+      expect(cRes.status, JSON.stringify(cRes.body)).toBe(201);
+      const draft = cRes.body.data.draftApplication;
+      expect(draft).toBeTruthy();
+      expect(draft.status).toBe('DRAFT');
+      expect(draft.account_type.code).toBe(code);
+      expect(draft.customer_id).toBe(cRes.body.data.id);
+
+      const dbApp = await prisma.account_applications.findUniqueOrThrow({
+        where: { id: draft.id },
+        include: { account_type: true },
+      });
+      expect(dbApp.status).toBe('DRAFT');
+      expect(dbApp.account_type.code).toBe(code);
+    }
+  });
+
+  it('completes full Accountant -> Manager -> CEO flow with temp password revealed to Accountant and forced change on customer login', async () => {
+    const cRes = await as(accountant).post('/api/v1/customers', {
+      fullName: `FullFlow ${uniq('')}`,
+      dateOfBirth: '1995-07-20',
+      gender: 'MALE',
+      mobile: `9${String(Math.floor(100000000 + Math.random() * 899999999))}`,
+      address: { line1: '99 Bank Street', city: 'Pune', pincode: '411001' },
+      kyc: [{ idType: 'PAN', idNumber: randomPan() }],
+      accountTypeCode: 'SAVINGS',
+    });
+    expect(cRes.status, JSON.stringify(cRes.body)).toBe(201);
+    const customer = cRes.body.data;
+    const draftApp = customer.draftApplication;
+    expect(draftApp.status).toBe('DRAFT');
+
+    // Accountant uploads KYC docs
+    for (const docType of ['PHOTO', 'ID_PROOF', 'ADDRESS_PROOF']) {
+      const up = await api()
+        .post(`/api/v1/customers/${customer.id}/documents`)
+        .set('Authorization', `Bearer ${accountant.token}`)
+        .field('docType', docType)
+        .attach('file', PNG, `${docType.toLowerCase()}.png`);
+      expect(up.status).toBe(201);
+    }
+
+    // Accountant submits draft application -> Manager approves (auto-verifies pending KYC) -> CEO approves
+    const sub = await as(accountant).post(`/api/v1/applications/${draftApp.id}/submit`);
+    expect(sub.status, JSON.stringify(sub.body)).toBe(200);
+    const aprId = sub.body.data.approval_request_id as number;
+
+    expect((await as(t.manager).post(`/api/v1/approvals/${aprId}/approve`, { comments: 'Manager OK' })).status).toBe(200);
+    const afterMgr = await prisma.customers.findUniqueOrThrow({ where: { id: customer.id } });
+    expect(afterMgr.kyc_status).toBe('VERIFIED');
+    expect(afterMgr.status).toBe('ACTIVE');
+
+    expect((await as(t.ceo).post(`/api/v1/approvals/${aprId}/approve`, { comments: 'CEO OK' })).status).toBe(200);
+
+    // Application detail must NOT leak encrypted password
+    const detail = await as(accountant).get(`/api/v1/applications/${draftApp.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.status).toBe('ACCOUNT_CREATED');
+    expect(detail.body.data.hasPortalTempPassword).toBe(true);
+    expect(detail.body.data.product_params?.portalTempPasswordEnc).toBeUndefined();
+
+    // Accountant fetches account number & temp password
+    const creds = await as(accountant).get(`/api/v1/applications/${draftApp.id}/portal-credentials`);
+    expect(creds.status, JSON.stringify(creds.body)).toBe(200);
+    expect(creds.body.data.accountNo).toMatch(/^\d+/);
+    expect(creds.body.data.username).toBe(customer.customer_no);
+    expect(creds.body.data.tempPassword).toMatch(/^Tmp-/);
+    expect(creds.body.data.mustChangePassword).toBe(true);
+
+    // Customer portal user is ACTIVE with must_change_password = true
+    const dbUser = await prisma.users.findUniqueOrThrow({ where: { username: customer.customer_no } });
+    expect(dbUser.status).toBe('ACTIVE');
+    expect(dbUser.must_change_password).toBe(true);
+
+    // Customer changes password -> temp password is wiped from the application
+    const { changePassword } = await import('../src/modules/auth/auth.service');
+    await changePassword(dbUser.id, 0, creds.body.data.tempPassword, 'NewPass1234');
+    const afterCreds = await as(accountant).get(`/api/v1/applications/${draftApp.id}/portal-credentials`);
+    expect(afterCreds.status).toBe(200);
+    expect(afterCreds.body.data.tempPassword).toBeNull();
+    expect(afterCreds.body.data.mustChangePassword).toBe(false);
+  });
 });

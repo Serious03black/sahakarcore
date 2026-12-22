@@ -8,6 +8,7 @@ import { ah, idParam, moneyString, ok, orderBy, paged, pageArgs, paginationQuery
 import { conflict, notFound, unprocessable } from '../../shared/errors';
 import { D } from '../../shared/money';
 import { businessDate } from '../../shared/dates';
+import { decryptString } from '../../shared/crypto';
 import { auditReq } from '../audit/audit.service';
 import { lockBalances, available } from '../ledger/ledger.service';
 import { runFulfilment } from '../approvals/approval.engine';
@@ -102,6 +103,36 @@ accountsRouter.post(
 );
 
 accountsRouter.get('/applications/:id', requirePermission('applications.read'), validate(idParam, 'params'), ah(async (req, res) => ok(res, await apps.applicationDetail(Number(req.params.id)))));
+
+accountsRouter.get(
+  '/applications/:id/portal-credentials',
+  requirePermission('applications.read'),
+  validate(idParam, 'params'),
+  ah(async (req, res) => {
+    const app = await prisma.account_applications.findUnique({
+      where: { id: Number(req.params.id) },
+      include: {
+        account: { select: { account_no: true } },
+        customer: { select: { customer_no: true, user: { select: { username: true, must_change_password: true } } } },
+      },
+    });
+    if (!app) throw notFound('APPLICATION_NOT_FOUND');
+    if (!app.account) throw conflict('ACCOUNT_NOT_CREATED_YET');
+    const params = (app.product_params ? JSON.parse(app.product_params) : {}) as Record<string, unknown>;
+    const enc = typeof params.portalTempPasswordEnc === 'string' ? params.portalTempPasswordEnc : null;
+    const tempPassword = enc ? decryptString(enc) : null;
+    await auditReq(req, 'CUSTOMER_TEMP_PASSWORD_VIEWED', 'ACCOUNT_APPLICATION', app.id, {
+      customerNo: app.customer.customer_no,
+      accountNo: app.account.account_no,
+    });
+    ok(res, {
+      accountNo: app.account.account_no,
+      username: app.customer.user?.username ?? app.customer.customer_no,
+      tempPassword,
+      mustChangePassword: Boolean(app.customer.user?.must_change_password),
+    });
+  }),
+);
 
 accountsRouter.patch(
   '/applications/:id',

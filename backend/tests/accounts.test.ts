@@ -38,11 +38,12 @@ describe('account opening workflow (CSA → Manager → CEO)', () => {
     expect(history.map((h) => h.to_status)).toEqual(['DRAFT', 'SUBMITTED', 'MANAGER_PENDING', 'MANAGER_APPROVED', 'CEO_PENDING', 'CEO_APPROVED', 'ACCOUNT_CREATED']);
 
     const c = await prisma.customers.findUniqueOrThrow({ where: { id: customer.id }, include: { user: true } });
-    expect(c.user?.status).toBe('PENDING_ACTIVATION');
-    const code = await issueCustomerCode(c.user_id!, 'ACTIVATION');
-    expect((await api().post('/api/v1/auth/customer/activate').send({ customerNo: c.customer_no, code: code === '000000' ? '111111' : '000000', newPassword: PASSWORD })).status).toBe(400);
-    expect((await api().post('/api/v1/auth/customer/activate').send({ customerNo: c.customer_no, code, newPassword: PASSWORD })).status).toBe(200);
-    const login = await api().post('/api/v1/auth/customer/login').send({ username: c.customer_no, password: PASSWORD });
+    expect(c.user?.status).toBe('ACTIVE');
+    expect(c.user?.must_change_password).toBe(true);
+    const creds = await as(t.csa).get(`/api/v1/applications/${done.id}/portal-credentials`);
+    expect(creds.status).toBe(200);
+    expect(creds.body.data.tempPassword).toMatch(/^Tmp-/);
+    const login = await api().post('/api/v1/auth/customer/login').send({ username: c.customer_no, password: creds.body.data.tempPassword });
     expect(login.status).toBe(200);
     expect(login.body.data.otpRequired).toBe(true);
     expect(login.body.data.otpToken).toBeTruthy();

@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 import { prisma } from '../src/database/prisma';
 import { totp } from '../src/shared/totp';
 import { createStaff } from '../prisma/seed';
-import { issueCustomerCode } from '../src/modules/auth/auth.service';
+import { decryptString } from '../src/shared/crypto';
 import { smsProvider } from '../src/services/providers';
 
 export const app = createApp();
@@ -161,12 +161,19 @@ export async function fundedCustomer(t: Team, amount = '50000.00', opts: { dob?:
   const savingsId = await openAccount(t, { customerId: customer.id, accountTypeCode: 'SAVINGS' });
   if (amount !== '0') await deposit(t, savingsId, amount);
   const c = await prisma.customers.findUniqueOrThrow({ where: { id: customer.id } });
-  const code = await issueCustomerCode(c.user_id!, 'ACTIVATION');
-  const act = await api().post('/api/v1/auth/customer/activate').send({ customerNo: c.customer_no, code, newPassword: PASSWORD });
-  if (act.status !== 200) throw new Error(`activate ${act.status} ${JSON.stringify(act.body)}`);
-  const login = await loginCustomer(c.customer_no, PASSWORD);
-  if (login.status !== 200) throw new Error(`customer login verify failed ${login.status} ${JSON.stringify(login.body)}`);
-  return { customer: c, savingsId, token: login.body.data.accessToken as string };
+  const appRow = await prisma.account_applications.findFirstOrThrow({ where: { customer_id: c.id, account_id: savingsId } });
+  const params = JSON.parse(appRow.product_params || '{}') as { portalTempPasswordEnc?: string };
+  if (!params.portalTempPasswordEnc) throw new Error(`missing portalTempPasswordEnc for ${c.customer_no}`);
+  const tempPassword = decryptString(params.portalTempPasswordEnc);
+  const login1 = await loginCustomer(c.customer_no, tempPassword);
+  if (login1.status !== 200) throw new Error(`customer temp login failed ${login1.status} ${JSON.stringify(login1.body)}`);
+  if (!login1.body.data.mustChangePassword) throw new Error(`expected mustChangePassword for ${c.customer_no}`);
+  const ch = await api()
+    .post('/api/v1/auth/change-password')
+    .set('Authorization', `Bearer ${login1.body.data.accessToken}`)
+    .send({ currentPassword: tempPassword, newPassword: PASSWORD });
+  if (ch.status !== 200) throw new Error(`customer change-password failed ${ch.status} ${JSON.stringify(ch.body)}`);
+  return { customer: c, savingsId, token: login1.body.data.accessToken as string };
 }
 
 export async function balance(accountId: number) {
